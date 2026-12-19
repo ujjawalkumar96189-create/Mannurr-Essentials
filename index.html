@@ -465,18 +465,32 @@
 
         <!-- TAB 1: PRODUCTS -->
         <div id="admin-tab-products" class="p-6 sm:p-8 max-h-[68vh] overflow-y-auto space-y-6">
-          <form onsubmit="handleAddProduct(event)" class="p-5 rounded-2xl bg-brand-mist border border-brand-border space-y-4">
-            <h4 class="text-sm font-semibold text-brand-black">Add New Product</h4>
+          <div class="p-5 rounded-2xl bg-amber-50 border border-amber-200 space-y-3">
+            <h4 class="text-sm font-semibold text-brand-black">Server Admin Token (required to publish products)</h4>
+            <p class="text-xs text-brand-slate">Products are now stored on the server so every customer can see them. Enter the same strong token you saved in Cloudflare as the <strong>ADMIN_TOKEN</strong> secret on the mannurr-store Worker. It is kept only for this browser session.</p>
+            <input id="admin-token-input" type="password" autocomplete="off" placeholder="Server admin token" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-brand-border text-sm focus:outline-none focus:border-brand-black" />
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="saveAdminToken()" class="px-4 py-2 rounded-xl bg-brand-black text-white text-xs font-semibold">Save token for this session</button>
+              <button type="button" id="import-local-btn" onclick="importLocalProducts()" class="hidden px-4 py-2 rounded-xl border border-brand-border bg-white text-xs font-semibold">Import products saved in this browser</button>
+            </div>
+            <p id="admin-products-status" class="hidden text-xs font-medium"></p>
+          </div>
+          <form id="product-form" onsubmit="handleAddProduct(event)" class="p-5 rounded-2xl bg-brand-mist border border-brand-border space-y-4">
+            <h4 id="product-form-title" class="text-sm font-semibold text-brand-black">Add New Product</h4>
+            <input id="prod-editing-id" type="hidden" value="" />
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <input id="prod-name" type="text" required placeholder="Product Name *" class="px-3.5 py-2.5 rounded-xl bg-white border border-brand-border text-sm focus:outline-none focus:border-brand-black" />
               <input id="prod-price" type="number" min="1" required placeholder="Price (₹) *" class="px-3.5 py-2.5 rounded-xl bg-white border border-brand-border text-sm focus:outline-none focus:border-brand-black" />
               <input id="prod-category" type="text" placeholder="Category (e.g., Essentials)" class="px-3.5 py-2.5 rounded-xl bg-white border border-brand-border text-sm focus:outline-none focus:border-brand-black" />
-              <input id="prod-image" type="url" placeholder="Image URL (optional)" class="px-3.5 py-2.5 rounded-xl bg-white border border-brand-border text-sm focus:outline-none focus:border-brand-black" />
+              <input id="prod-image" type="url" placeholder="Image URL (optional, must start https://)" class="px-3.5 py-2.5 rounded-xl bg-white border border-brand-border text-sm focus:outline-none focus:border-brand-black" />
             </div>
             <textarea id="prod-desc" rows="2" placeholder="Short product description..." class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-brand-border text-sm focus:outline-none focus:border-brand-black"></textarea>
-            <button type="submit" class="px-5 py-2.5 rounded-xl bg-brand-black text-white text-xs font-semibold hover:bg-neutral-800 transition-colors">
-              + Add Product to Store
-            </button>
+            <div class="flex flex-wrap gap-2">
+              <button id="product-submit-btn" type="submit" class="px-5 py-2.5 rounded-xl bg-brand-black text-white text-xs font-semibold hover:bg-neutral-800 transition-colors">
+                + Add Product to Store
+              </button>
+              <button id="product-cancel-edit-btn" type="button" onclick="cancelEditProduct()" class="hidden px-5 py-2.5 rounded-xl border border-brand-border bg-white text-xs font-semibold">Cancel edit</button>
+            </div>
           </form>
 
           <div>
@@ -650,6 +664,8 @@
     };
 
     const CASHFREE_WORKER_URL = 'https://mannurr-cashfree.manurressentials.workers.dev';
+    const STORE_WORKER_URL = 'https://mannurr-store.manurressentials.workers.dev';
+    const ADMIN_TOKEN_SESSION_KEY = 'manurr_essentials_admin_token_session_v1';
 
     const DEFAULT_ADMIN_CREDENTIALS = {
       id: 'admin@manurrindia.com',
@@ -683,6 +699,9 @@
     };
 
     let products = [];
+    let productsLoading = true;
+    let productsError = '';
+    let legacyLocalProducts = [];
     let companyData = { ...DEFAULT_COMPANY_DATA };
     let logoData = null;
     let adminCredentials = { ...DEFAULT_ADMIN_CREDENTIALS };
@@ -696,7 +715,9 @@
     function loadState() {
       try {
         const savedProducts = localStorage.getItem(STORAGE_KEYS.PRODUCTS);
-        if (savedProducts) products = JSON.parse(savedProducts);
+        if (savedProducts) {
+          try { legacyLocalProducts = JSON.parse(savedProducts) || []; } catch (e) { legacyLocalProducts = []; }
+        }
 
         const savedCompany = localStorage.getItem(STORAGE_KEYS.COMPANY);
         if (savedCompany) companyData = { ...DEFAULT_COMPANY_DATA, ...JSON.parse(savedCompany) };
@@ -764,10 +785,43 @@
       document.getElementById('contact-email-link').href = `mailto:${email}`;
     }
 
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    }
+
+    async function fetchProducts() {
+      productsLoading = true;
+      productsError = '';
+      renderProducts();
+      try {
+        const res = await fetch(STORE_WORKER_URL + '/products');
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Could not load products.');
+        products = Array.isArray(data.products) ? data.products : [];
+      } catch (err) {
+        products = [];
+        productsError = 'Products could not be loaded right now. Please refresh, or contact us to order.';
+      } finally {
+        productsLoading = false;
+        renderProducts();
+        renderAdminProductsList();
+        updateImportLocalButton();
+      }
+    }
+
     function renderProducts() {
       const grid = document.getElementById('products-grid');
       const countLabel = document.getElementById('product-count-label');
+      if (productsLoading) {
+        countLabel.textContent = 'Loading products…';
+        grid.innerHTML = `<div class="col-span-full py-16 px-6 rounded-3xl border border-brand-border text-center bg-brand-mist"><p class="text-sm text-brand-slate">Loading products…</p></div>`;
+        return;
+      }
       countLabel.textContent = `${products.length} Product${products.length === 1 ? '' : 's'} Listed`;
+      if (productsError) {
+        grid.innerHTML = `<div class="col-span-full py-16 px-6 rounded-3xl border-2 border-dashed border-brand-border text-center bg-brand-mist"><h3 class="font-serif text-xl font-semibold text-brand-black">Products unavailable</h3><p class="text-xs text-brand-slate mt-2 max-w-sm mx-auto">${escapeHtml(productsError)}</p></div>`;
+        return;
+      }
 
       if (products.length === 0) {
         grid.innerHTML = `
@@ -782,16 +836,16 @@
       }
 
       grid.innerHTML = products.map(p => {
-        const imgUrl = p.image || `https://placehold.co/600x480/f1f5f9/0a0a0a?text=${encodeURIComponent(p.name)}`;
+        const imgUrl = escapeHtml(p.image || `https://placehold.co/600x480/f1f5f9/0a0a0a?text=${encodeURIComponent(p.name)}`);
         return `
           <div class="rounded-2xl border border-brand-border bg-white overflow-hidden flex flex-col hover:shadow-lg transition-shadow">
             <div class="aspect-[5/4] bg-brand-mist overflow-hidden">
-              <img src="${imgUrl}" alt="${p.name}" onerror="this.src='https://placehold.co/600x480/f1f5f9/0a0a0a?text=Product'" class="w-full h-full object-cover" />
+              <img src="${imgUrl}" alt="${escapeHtml(p.name)}" onerror="this.src='https://placehold.co/600x480/f1f5f9/0a0a0a?text=Product'" class="w-full h-full object-cover" />
             </div>
             <div class="p-5 flex-1 flex flex-col">
-              <div class="text-[10px] font-semibold uppercase tracking-widest text-brand-slate">${p.category || 'Essentials'}</div>
-              <h3 class="text-base font-semibold text-brand-black mt-1">${p.name}</h3>
-              <p class="text-xs text-brand-slate mt-1.5 line-clamp-2 flex-1">${p.description || ''}</p>
+              <div class="text-[10px] font-semibold uppercase tracking-widest text-brand-slate">${escapeHtml(p.category || 'Essentials')}</div>
+              <h3 class="text-base font-semibold text-brand-black mt-1">${escapeHtml(p.name)}</h3>
+              <p class="text-xs text-brand-slate mt-1.5 line-clamp-2 flex-1">${escapeHtml(p.description || '')}</p>
               <div class="mt-4 pt-4 border-t border-brand-border">
                 <div class="text-lg font-bold text-brand-black mb-3">₹${Number(p.price).toLocaleString('en-IN')}</div>
                 <div class="grid grid-cols-2 gap-2">
@@ -1214,45 +1268,154 @@
       if (tabName === 'security') renderSecurityForm();
     }
 
-    function handleAddProduct(e) {
+    function getAdminToken() {
+      const input = document.getElementById('admin-token-input');
+      const fromInput = input ? input.value.trim() : '';
+      return fromInput || sessionStorage.getItem(ADMIN_TOKEN_SESSION_KEY) || '';
+    }
+
+    function saveAdminToken() {
+      const input = document.getElementById('admin-token-input');
+      const token = input ? input.value.trim() : '';
+      if (!token) { setAdminProductsStatus('Enter the server admin token first.', true); return; }
+      sessionStorage.setItem(ADMIN_TOKEN_SESSION_KEY, token);
+      setAdminProductsStatus('Token saved for this session. You can now add, edit or delete products.', false);
+      updateImportLocalButton();
+    }
+
+    function setAdminProductsStatus(message, isError) {
+      const el = document.getElementById('admin-products-status');
+      if (!el) return;
+      el.textContent = message || '';
+      el.className = message ? `text-xs font-medium ${isError ? 'text-red-600' : 'text-emerald-700'}` : 'hidden text-xs font-medium';
+    }
+
+    function updateImportLocalButton() {
+      const btn = document.getElementById('import-local-btn');
+      if (!btn) return;
+      const serverIds = new Set(products.map(p => p.id));
+      const importable = legacyLocalProducts.filter(p => p && p.name && Number(p.price) > 0 && !serverIds.has(p.id));
+      btn.classList.toggle('hidden', importable.length === 0);
+      if (importable.length) btn.textContent = `Import ${importable.length} product(s) saved in this browser`;
+    }
+
+    async function adminApi(path, options = {}) {
+      const token = getAdminToken();
+      if (!token) throw new Error('Enter and save the server admin token first. Products are not published without it.');
+      const res = await fetch(STORE_WORKER_URL + path, {
+        ...options,
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, ...(options.headers || {}) }
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `Request failed (${res.status}).`);
+      sessionStorage.setItem(ADMIN_TOKEN_SESSION_KEY, token);
+      return data;
+    }
+
+    async function handleAddProduct(e) {
       e.preventDefault();
-      const prod = {
-        id: 'p_' + Date.now(),
+      const editingId = document.getElementById('prod-editing-id').value;
+      const payload = {
         name: document.getElementById('prod-name').value.trim(),
         price: Number(document.getElementById('prod-price').value),
         category: document.getElementById('prod-category').value.trim() || 'Essentials',
         image: document.getElementById('prod-image').value.trim(),
         description: document.getElementById('prod-desc').value.trim()
       };
-      products.unshift(prod);
-      localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(products));
-      e.target.reset();
-      renderProducts();
-      renderAdminProductsList();
-      showToast('Product added!');
+      const btn = document.getElementById('product-submit-btn');
+      btn.disabled = true;
+      try {
+        if (editingId) await adminApi(`/admin/products/${encodeURIComponent(editingId)}`, { method: 'PUT', body: JSON.stringify(payload) });
+        else await adminApi('/admin/products', { method: 'POST', body: JSON.stringify(payload) });
+        cancelEditProduct();
+        e.target.reset();
+        await fetchProducts();
+        setAdminProductsStatus(editingId ? 'Product updated and published.' : 'Product added and published for all customers.', false);
+        showToast(editingId ? 'Product updated!' : 'Product added!');
+      } catch (err) {
+        setAdminProductsStatus(err.message || 'Could not save product. It was not published.', true);
+      } finally {
+        btn.disabled = false;
+      }
     }
 
-    function deleteProduct(id) {
-      products = products.filter(p => p.id !== id);
-      localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(products));
-      renderProducts();
-      renderAdminProductsList();
-      showToast('Product removed');
+    function editProduct(id) {
+      const p = products.find(item => item.id === id);
+      if (!p) return;
+      document.getElementById('prod-editing-id').value = p.id;
+      document.getElementById('prod-name').value = p.name || '';
+      document.getElementById('prod-price').value = p.price || '';
+      document.getElementById('prod-category').value = p.category || '';
+      document.getElementById('prod-image').value = p.image || '';
+      document.getElementById('prod-desc').value = p.description || '';
+      document.getElementById('product-form-title').textContent = 'Edit Product';
+      document.getElementById('product-submit-btn').textContent = 'Save Changes';
+      document.getElementById('product-cancel-edit-btn').classList.remove('hidden');
+      document.getElementById('product-form').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function cancelEditProduct() {
+      const form = document.getElementById('product-form');
+      if (form) form.reset();
+      document.getElementById('prod-editing-id').value = '';
+      document.getElementById('product-form-title').textContent = 'Add New Product';
+      document.getElementById('product-submit-btn').textContent = '+ Add Product to Store';
+      document.getElementById('product-cancel-edit-btn').classList.add('hidden');
+    }
+
+    async function deleteProduct(id) {
+      if (!confirm('Delete this product from the store for all customers?')) return;
+      try {
+        await adminApi(`/admin/products/${encodeURIComponent(id)}`, { method: 'DELETE' });
+        await fetchProducts();
+        setAdminProductsStatus('Product deleted.', false);
+        showToast('Product removed');
+      } catch (err) {
+        setAdminProductsStatus(err.message || 'Could not delete product.', true);
+      }
+    }
+
+    async function importLocalProducts() {
+      const serverIds = new Set(products.map(p => p.id));
+      const importable = legacyLocalProducts.filter(p => p && p.name && Number(p.price) > 0 && !serverIds.has(p.id));
+      if (!importable.length) { setAdminProductsStatus('No browser-saved products to import.', true); return; }
+      let done = 0;
+      try {
+        for (const p of importable) {
+          await adminApi('/admin/products', { method: 'POST', body: JSON.stringify({
+            name: p.name, price: Number(p.price), category: p.category || 'Essentials',
+            image: /^https:\/\//.test(p.image || '') ? p.image : '', description: p.description || ''
+          }) });
+          done++;
+        }
+        legacyLocalProducts = [];
+        localStorage.removeItem(STORAGE_KEYS.PRODUCTS);
+        await fetchProducts();
+        setAdminProductsStatus(`Imported ${done} product(s). They are now visible to all customers.`, false);
+      } catch (err) {
+        setAdminProductsStatus(`Imported ${done} of ${importable.length}. ${err.message || ''}`, true);
+        await fetchProducts();
+      }
     }
 
     function renderAdminProductsList() {
       const container = document.getElementById('admin-products-list');
+      if (!container) return;
+      if (productsLoading) { container.innerHTML = `<p class="text-xs text-brand-slate">Loading products…</p>`; return; }
       if (products.length === 0) {
-        container.innerHTML = `<p class="text-xs text-brand-slate">No products yet.</p>`;
+        container.innerHTML = `<p class="text-xs text-brand-slate">No products on the server yet. Add one above — it will be visible to all customers.</p>`;
         return;
       }
       container.innerHTML = products.map(p => `
-        <div class="flex items-center justify-between p-3 rounded-xl border border-brand-border bg-white">
+        <div class="flex items-center justify-between gap-3 p-3 rounded-xl border border-brand-border bg-white">
           <div>
-            <div class="text-sm font-semibold">${p.name}</div>
-            <div class="text-xs text-brand-slate">${p.category} • ₹${Number(p.price).toLocaleString('en-IN')}</div>
+            <div class="text-sm font-semibold">${escapeHtml(p.name)}</div>
+            <div class="text-xs text-brand-slate">${escapeHtml(p.category || 'Essentials')} • ₹${Number(p.price).toLocaleString('en-IN')}</div>
           </div>
-          <button onclick="deleteProduct('${p.id}')" class="px-3 py-1.5 rounded-lg text-xs font-medium text-red-600 hover:bg-red-50">Delete</button>
+          <div class="flex gap-1 shrink-0">
+            <button onclick="editProduct('${p.id}')" class="px-3 py-1.5 rounded-lg text-xs font-medium text-brand-black hover:bg-brand-mist">Edit</button>
+            <button onclick="deleteProduct('${p.id}')" class="px-3 py-1.5 rounded-lg text-xs font-medium text-red-600 hover:bg-red-50">Delete</button>
+          </div>
         </div>
       `).join('');
     }
@@ -1377,6 +1540,7 @@
       renderLogo();
       renderCompanyDetails();
       renderProducts();
+      fetchProducts();
       updateCartBadge();
       updateCustomerView();
       verifyCashfreeReturn();

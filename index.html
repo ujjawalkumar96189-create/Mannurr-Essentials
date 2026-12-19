@@ -464,7 +464,7 @@
               <p class="text-xs text-brand-slate mt-0.5">Configure your preferred gateway, UPI ID, and Cash on Delivery options.</p>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
+              <div class="sm:col-span-2">
                 <label class="block text-xs font-medium text-neutral-700 mb-1">Primary Provider</label>
                 <select id="pg-provider" class="w-full px-3.5 py-2.5 rounded-xl border border-brand-border text-sm focus:outline-none focus:border-brand-black">
                   <option value="Razorpay">Razorpay</option>
@@ -473,22 +473,9 @@
                   <option value="Stripe">Stripe</option>
                 </select>
               </div>
-              <div>
-                <label class="block text-xs font-medium text-neutral-700 mb-1">Environment Mode</label>
-                <select id="pg-mode" class="w-full px-3.5 py-2.5 rounded-xl border border-brand-border text-sm focus:outline-none focus:border-brand-black">
-                  <option value="TEST">Test / Demo Mode</option>
-                  <option value="LIVE">Live Mode</option>
-                </select>
-              </div>
             </div>
-            <div>
-              <label class="block text-xs font-medium text-neutral-700 mb-1">API Key / Key ID</label>
-              <input id="pg-key-id" type="text" placeholder="Enter your Cashfree App ID" class="w-full px-3.5 py-2.5 rounded-xl border border-brand-border text-sm focus:outline-none focus:border-brand-black" />
-            </div>
-            <div>
-              <label class="block text-xs font-medium text-neutral-700 mb-1">Secret Key (for Cashfree)</label>
-              <input id="pg-secret-key" type="password" placeholder="Enter your Cashfree Secret Key" class="w-full px-3.5 py-2.5 rounded-xl border border-brand-border text-sm focus:outline-none focus:border-brand-black" />
-              <p class="text-[11px] text-amber-700 mt-1">Note: Saved in this browser only. For live customer payments, also paste your App ID &amp; Secret Key inside <code>create-order.php</code> on your server.</p>
+            <div class="rounded-xl border border-brand-border bg-brand-mist px-4 py-3">
+              <p class="text-xs text-brand-slate">Cashfree keys are stored securely in the Cloudflare Worker and are never entered here.</p>
             </div>
             <div>
               <label class="block text-xs font-medium text-neutral-700 mb-1">Direct UPI ID (for QR payments)</label>
@@ -629,8 +616,11 @@
       CUSTOMER: 'manurr_essentials_customer_v1',
       CART: 'manurr_essentials_cart_v1',
       PG_SETTINGS: 'manurr_essentials_pg_settings_v1',
-      ORDERS: 'manurr_essentials_orders_v1'
+      ORDERS: 'manurr_essentials_orders_v1',
+      PENDING_CASHFREE_ORDER: 'manurr_essentials_pending_cashfree_order_v1'
     };
+
+    const CASHFREE_WORKER_URL = 'https://mannurr-cashfree.manurressentials.workers.dev';
 
     const DEFAULT_ADMIN_CREDENTIALS = {
       id: 'admin@manurrindia.com',
@@ -661,9 +651,6 @@
 
     const DEFAULT_PG_SETTINGS = {
       provider: 'Cashfree',
-      mode: 'TEST',
-      keyId: '',
-      secretKey: '',
       upiId: 'manurr@upi',
       codEnabled: true
     };
@@ -695,6 +682,10 @@
 
         const savedPg = localStorage.getItem(STORAGE_KEYS.PG_SETTINGS);
         if (savedPg) pgSettings = { ...DEFAULT_PG_SETTINGS, ...JSON.parse(savedPg) };
+        delete pgSettings.keyId;
+        delete pgSettings.secretKey;
+        delete pgSettings.mode;
+        localStorage.setItem(STORAGE_KEYS.PG_SETTINGS, JSON.stringify(pgSettings));
 
         const savedOrders = localStorage.getItem(STORAGE_KEYS.ORDERS);
         if (savedOrders) orders = JSON.parse(savedOrders);
@@ -916,7 +907,7 @@
 
     function openPgModal(order) {
       document.getElementById('pg-modal-provider').textContent = order.method === 'UPI' ? 'Direct UPI Payment' : pgSettings.provider;
-      document.getElementById('pg-modal-mode').textContent = `${pgSettings.mode} MODE`;
+      document.getElementById('pg-modal-mode').textContent = order.method === 'UPI' ? 'DIRECT UPI' : order.method === 'Cashfree' ? 'SECURE CHECKOUT' : pgSettings.provider;
       const body = document.getElementById('pg-modal-body');
 
       if (order.method === 'UPI') {
@@ -951,7 +942,7 @@
               <div class="flex justify-between"><span>Order ID</span><span class="font-semibold">${order.id}</span></div>
               <div class="flex justify-between mt-1"><span>Amount</span><span class="font-bold">₹${order.total.toLocaleString('en-IN')}</span></div>
             </div>
-            <p class="text-xs text-brand-slate text-center">Simulate a ${pgSettings.provider} payment in ${pgSettings.mode} mode.</p>
+            <p class="text-xs text-brand-slate text-center">Simulate a ${pgSettings.provider} payment.</p>
             <button onclick="finalizeOrder('Paid via ${pgSettings.provider}')" class="w-full py-3 rounded-xl bg-brand-black text-white text-sm font-semibold hover:bg-neutral-800">
               Pay ₹${order.total.toLocaleString('en-IN')} Now
             </button>
@@ -970,37 +961,39 @@
       statusEl.textContent = 'Creating secure payment session...';
 
       try {
-        const res = await fetch('/create-order.php', {
+        const res = await fetch(`${CASHFREE_WORKER_URL}/create-order`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            orderId: pendingOrder.id,
             amount: pendingOrder.total,
             customerName: pendingOrder.customer.name,
             customerPhone: pendingOrder.customer.phone,
             customerEmail: pendingOrder.customer.email,
-            appId: pgSettings.keyId || '',
-            secretKey: pgSettings.secretKey || '',
-            mode: pgSettings.mode || 'TEST'
+            localOrderId: pendingOrder.id,
+            items: pendingOrder.items
           })
         });
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
 
-        if (data && data.payment_session_id && typeof Cashfree === 'function') {
-          const cfMode = pgSettings.mode === 'LIVE' ? 'production' : 'sandbox';
-          const cashfree = Cashfree({ mode: cfMode });
+        if (res.ok && data.payment_session_id && typeof Cashfree === 'function') {
+          pendingOrder.cashfreeOrderId = data.order_id;
+          localStorage.setItem(
+            STORAGE_KEYS.PENDING_CASHFREE_ORDER,
+            JSON.stringify(pendingOrder)
+          );
+          const cashfree = Cashfree({ mode: data.mode === 'production' ? 'production' : 'sandbox' });
           cashfree.checkout({
             paymentSessionId: data.payment_session_id,
             redirectTarget: '_self'
           });
         } else {
-          statusEl.textContent = data.message || 'Could not create Cashfree session. Ensure create-order.php is uploaded with your real App ID & Secret Key.';
+          statusEl.textContent = data.message || 'Could not create Cashfree session. Please try again.';
           statusEl.className = 'text-xs text-red-600 text-center font-medium';
           btn.disabled = false;
           btn.textContent = `Pay ₹${pendingOrder.total.toLocaleString('en-IN')} via Cashfree`;
         }
       } catch (err) {
-        statusEl.textContent = 'Backend /create-order.php not found or unreachable. Upload create-order.php to your hosting to enable live redirects.';
+        statusEl.textContent = 'Payment service is unreachable right now. Please try again in a moment.';
         statusEl.className = 'text-xs text-red-600 text-center font-medium';
         btn.disabled = false;
         btn.textContent = `Pay ₹${pendingOrder.total.toLocaleString('en-IN')} via Cashfree`;
@@ -1036,6 +1029,37 @@
       `;
       document.getElementById('pg-modal').classList.remove('hidden');
       pendingOrder = null;
+    }
+
+    async function verifyCashfreeReturn() {
+      const orderId = new URLSearchParams(window.location.search).get('order_id');
+      if (!orderId) return;
+      history.replaceState({}, '', window.location.pathname);
+
+      let saved = null;
+      try {
+        saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.PENDING_CASHFREE_ORDER) || 'null');
+      } catch (err) { saved = null; }
+
+      try {
+        const res = await fetch(
+          `${CASHFREE_WORKER_URL}/verify-order?order_id=${encodeURIComponent(orderId)}`
+        );
+        const data = await res.json().catch(() => ({}));
+        const amountMatches = saved && Math.abs(Number(data.order_amount) - Number(saved.total)) < 0.01;
+
+        if (res.ok && data.paid && amountMatches) {
+          pendingOrder = saved;
+          localStorage.removeItem(STORAGE_KEYS.PENDING_CASHFREE_ORDER);
+          finalizeOrder('Paid via Cashfree');
+        } else if (res.ok && data.paid) {
+          showToast('Payment received. Please contact us with your order ID for confirmation.');
+        } else {
+          showToast('Payment was not confirmed. If money was debited, it will be refunded by your bank.');
+        }
+      } catch (err) {
+        showToast('Could not verify payment yet. Please contact us with your order ID.');
+      }
     }
 
     function openCustomerModal() {
@@ -1224,9 +1248,6 @@
 
     function renderPgSettingsForm() {
       document.getElementById('pg-provider').value = pgSettings.provider;
-      document.getElementById('pg-mode').value = pgSettings.mode;
-      document.getElementById('pg-key-id').value = pgSettings.keyId || '';
-      document.getElementById('pg-secret-key').value = pgSettings.secretKey || '';
       document.getElementById('pg-upi-id').value = pgSettings.upiId || '';
       document.getElementById('pg-cod-enabled').checked = !!pgSettings.codEnabled;
     }
@@ -1235,9 +1256,6 @@
       e.preventDefault();
       pgSettings = {
         provider: document.getElementById('pg-provider').value,
-        mode: document.getElementById('pg-mode').value,
-        keyId: document.getElementById('pg-key-id').value.trim(),
-        secretKey: document.getElementById('pg-secret-key').value.trim(),
         upiId: document.getElementById('pg-upi-id').value.trim(),
         codEnabled: document.getElementById('pg-cod-enabled').checked
       };
@@ -1335,6 +1353,7 @@
       renderProducts();
       updateCartBadge();
       updateCustomerView();
+      verifyCashfreeReturn();
     });
   </script>
 </body>

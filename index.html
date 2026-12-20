@@ -62,9 +62,59 @@
     .nb-dot{width:9px;height:9px;border-radius:9999px;border:none;background:#CBD5E1;cursor:pointer;padding:0}
     .nb-dot.nb-active{background:#0A0A0A;transform:scale(1.25)}
     .nb-count{font-size:12px;font-weight:600;color:#64748B;min-width:36px;text-align:center}
-  </style>
+  
+    /* Opening splash: MANURR ESSENTIALS */
+    #splash{position:fixed;inset:0;z-index:9999;background:#050505;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;cursor:pointer;animation:splashOut .45s ease 1.8s forwards}
+    #splash.splash-done{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .35s ease,visibility .35s}
+    @keyframes splashOut{to{opacity:0;visibility:hidden;pointer-events:none}}
+    #splash .splash-logo{width:min(240px,62vw);height:auto;filter:brightness(0) invert(1);opacity:0;transform:translateY(14px) scale(.96);animation:splashIn .8s cubic-bezier(.22,1,.36,1) .1s forwards}
+    #splash .splash-name{font-family:'Playfair Display',serif;color:#fff;font-size:clamp(22px,6vw,40px);font-weight:700;letter-spacing:.32em;text-indent:.32em;line-height:1.25}
+    #splash .splash-name span{display:inline-block;opacity:0;transform:translateY(16px);animation:splashLetter .55s cubic-bezier(.22,1,.36,1) forwards;animation-delay:calc(.35s + var(--d)*45ms)}
+    #splash .splash-name .splash-gold{color:#C9A227}
+    #splash .splash-line{height:1px;width:0;background:linear-gradient(90deg,transparent,#C9A227,transparent);animation:splashLine .8s ease .95s forwards}
+    #splash .splash-tag{color:#CBD5E1;font-size:11px;letter-spacing:.28em;text-indent:.28em;text-transform:uppercase;opacity:0;transform:translateY(8px);animation:splashIn .6s ease 1.15s forwards}
+    @keyframes splashIn{to{opacity:1;transform:none}}
+    @keyframes splashLetter{to{opacity:1;transform:none}}
+    @keyframes splashLine{to{width:min(280px,70vw)}}
+    @media (prefers-reduced-motion: reduce){
+      #splash,#splash .splash-logo,#splash .splash-name span,#splash .splash-line,#splash .splash-tag{animation-duration:.01s!important;animation-delay:0s!important}
+      #splash{animation-delay:.25s!important}
+    }
+</style>
 </head>
 <body class="bg-white text-brand-black font-sans antialiased selection:bg-brand-black selection:text-white">
+  <!-- Opening splash animation -->
+  <div id="splash" role="presentation" aria-hidden="true" title="Tap to skip">
+    <img class="splash-logo" src="https://mannurr-store.manurressentials.workers.dev/assets/manur-logo.webp" alt="" />
+    <div class="splash-name"><span class="splash-gold" style="--d:0">M</span><span class="splash-gold" style="--d:1">A</span><span class="splash-gold" style="--d:2">N</span><span class="splash-gold" style="--d:3">U</span><span class="splash-gold" style="--d:4">R</span><span class="splash-gold" style="--d:5">R</span><span style="--d:6">&nbsp;</span><span style="--d:7">E</span><span style="--d:8">S</span><span style="--d:9">S</span><span style="--d:10">E</span><span style="--d:11">N</span><span style="--d:12">T</span><span style="--d:13">I</span><span style="--d:14">A</span><span style="--d:15">L</span><span style="--d:16">S</span></div>
+    <div class="splash-line"></div>
+    <div class="splash-tag">Perfume &bull; T-Shirts &bull; Hoodies</div>
+  </div>
+  <script>
+    (function () {
+      var splash = document.getElementById('splash');
+      if (!splash) return;
+      // Don't delay checkout returns or hash deep-links (e.g. #contact).
+      if (window.location.hash || new URLSearchParams(window.location.search).has('order_id')) {
+        splash.remove();
+        return;
+      }
+      var prevOverflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+      var removed = false;
+      function dismiss() {
+        if (removed) return;
+        removed = true;
+        splash.classList.add('splash-done');
+        document.body.style.overflow = prevOverflow;
+        setTimeout(function () { splash.remove(); }, 400);
+      }
+      splash.addEventListener('click', dismiss);
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      setTimeout(dismiss, reduced ? 350 : 1850);
+    })();
+  </script>
+
 
   <!-- HEADER / NAVIGATION -->
   <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-brand-border">

@@ -36,6 +36,31 @@
     html { scroll-behavior: smooth; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Policy notebook */
+    .nb-wrap{max-width:880px;margin:0 auto}
+    .nb-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 10px -1px;position:relative;z-index:2}
+    .nb-tab{padding:9px 14px;border:1px solid #E2E8F0;border-bottom:none;border-radius:12px 12px 0 0;background:#F1F5F9;color:#475569;font-size:13px;font-weight:600;cursor:pointer;transition:all .2s}
+    .nb-tab:hover{background:#fff;color:#0A0A0A}
+    .nb-tab.nb-active{background:#FFFBEB;color:#0A0A0A;box-shadow:0 -4px 14px rgba(0,0,0,.06)}
+    .nb-book{position:relative;border:1px solid #E7DFC8;border-radius:6px 18px 18px 6px;background:#FFFBEB;box-shadow:0 18px 40px rgba(0,0,0,.10),6px 0 0 #FDE68A,12px 0 0 #FEF3C7;overflow:hidden}
+    .nb-spiral{position:absolute;left:0;top:0;bottom:0;width:34px;z-index:3;pointer-events:none;background:radial-gradient(circle at 17px 22px,#fff 0 6px,#CBD5E1 7px 8px,transparent 9px);background-size:34px 44px;background-repeat:repeat-y;border-right:2px solid rgba(244,114,182,.35)}
+    .nb-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+    .nb-track::-webkit-scrollbar{display:none}
+    .nb-page{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;min-height:430px;background:repeating-linear-gradient(#FFFBEB 0 31px,#E0E7FF 31px 32px)}
+    .nb-page-inner{padding:34px 26px 30px 58px;max-width:720px}
+    @media(min-width:640px){.nb-page-inner{padding:44px 52px 38px 76px}.nb-page{min-height:460px}}
+    .nb-page h3{font-size:28px}
+    .nb-page p{font-size:15px}
+    .nb-page-num{margin-top:28px;font-size:11px!important;letter-spacing:.14em;text-transform:uppercase;color:#94A3B8;font-weight:600}
+    .nb-controls{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:18px}
+    .nb-arrow{width:44px;height:44px;border-radius:9999px;border:1px solid #E2E8F0;background:#fff;font-size:20px;cursor:pointer;transition:all .2s}
+    .nb-arrow:hover{background:#0A0A0A;color:#fff}
+    .nb-arrow:disabled{opacity:.3;cursor:default;background:#fff;color:#0A0A0A}
+    .nb-dots{display:flex;gap:8px}
+    .nb-dot{width:9px;height:9px;border-radius:9999px;border:none;background:#CBD5E1;cursor:pointer;padding:0}
+    .nb-dot.nb-active{background:#0A0A0A;transform:scale(1.25)}
+    .nb-count{font-size:12px;font-weight:600;color:#64748B;min-width:36px;text-align:center}
   </style>
 </head>
 <body class="bg-white text-brand-black font-sans antialiased selection:bg-brand-black selection:text-white">
@@ -155,10 +180,10 @@
     </div>
   </section>
 
-  <!-- POLICIES SECTION -->
-  <section id="policies" class="py-16 sm:py-24 border-b border-brand-border">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="max-w-2xl mb-12">
+  <!-- POLICIES NOTEBOOK SECTION -->
+  <section id="policies" class="py-16 sm:py-24 border-b border-brand-border scroll-mt-20">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="max-w-2xl mb-8">
         <p class="text-xs font-semibold uppercase tracking-widest text-brand-slate">Policies</p>
         <h2 class="font-serif text-3xl sm:text-4xl font-semibold text-brand-black mt-1">Store Policies</h2>
         <p class="text-sm text-brand-slate mt-3 leading-relaxed">
@@ -166,69 +191,79 @@
           <a href="mailto:help@manurrindia.com" class="font-medium text-brand-black underline underline-offset-4">help@manurrindia.com</a>
           or <a href="tel:+918051575103" class="font-medium text-brand-black underline underline-offset-4">+91 8051575103</a>.
         </p>
+        <p class="text-xs text-brand-slate mt-2">Swipe the notebook pages, tap a tab, or use the arrows.</p>
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <article id="terms-and-conditions" class="p-6 sm:p-8 rounded-2xl bg-brand-mist border border-brand-border scroll-mt-24">
-          <h3 class="font-serif text-2xl font-semibold text-brand-black">Terms and Conditions</h3>
+      <div class="nb-wrap" id="policy-notebook">
+        <div class="nb-tabs" role="tablist" aria-label="Policy pages"><button type="button" class="nb-tab" data-nb-go="0" aria-label="Open Terms and Conditions page">Terms</button><button type="button" class="nb-tab" data-nb-go="1" aria-label="Open Refunds and Cancellations page">Refunds</button><button type="button" class="nb-tab" data-nb-go="2" aria-label="Open Privacy Policy page">Privacy</button><button type="button" class="nb-tab" data-nb-go="3" aria-label="Open Shipping and Delivery page">Shipping</button><button type="button" class="nb-tab" data-nb-go="4" aria-label="Open Contact Us page">Contact</button></div>
+        <div class="nb-book">
+          <div class="nb-spiral" aria-hidden="true"></div>
+          <div class="nb-track" id="nb-track" tabindex="0" aria-label="Swipeable policy notebook">
+          <article id="terms-and-conditions" class="nb-page" data-nb-page="0" aria-label="Terms and Conditions">
+            <div class="nb-page-inner"><h3 class="font-serif text-2xl font-semibold text-brand-black">Terms and Conditions</h3>
           <p class="text-sm text-brand-slate mt-3 leading-relaxed">
             This website, manurrindia.com, is operated by Manurr Essentials, a Manurr India Pvt. Ltd. company (&ldquo;we&rdquo;, &ldquo;us&rdquo;). By placing an order on this website you agree to these terms. Product descriptions, availability and prices (in Indian Rupees, INR) are shown on the product pages and may change without notice; the price confirmed at checkout is the price payable. We may cancel an order if a product is unavailable, pricing is incorrect, or payment is not authorised, in which case any amount paid will be refunded to the original payment method. Payments are processed securely by our payment gateway partner; we do not store your card details.
           </p>
           <p class="text-sm text-brand-slate mt-3 leading-relaxed">
             Registered office: Shop No. 113A, Radhika Residential, Tetuliya, Ankduara, Baliapur, Dhanbad, Jharkhand 828201. Contact: help@manurrindia.com, +91 8051575103.
           </p>
-        </article>
-
-        <article id="refunds-and-cancellations" class="p-6 sm:p-8 rounded-2xl bg-brand-mist border border-brand-border scroll-mt-24">
-          <h3 class="font-serif text-2xl font-semibold text-brand-black">Refunds and Cancellations</h3>
+              <p class="nb-page-num">Page 1 of 5</p>
+            </div>
+          </article>
+          <article id="refunds-and-cancellations" class="nb-page" data-nb-page="1" aria-label="Refunds and Cancellations">
+            <div class="nb-page-inner"><h3 class="font-serif text-2xl font-semibold text-brand-black">Refunds and Cancellations</h3>
           <p class="text-sm text-brand-slate mt-3 leading-relaxed">
             You may request cancellation of an order before it is dispatched by contacting us at help@manurrindia.com or +91 8051575103 with your order details. If the order has already been dispatched, cancellation may not be possible. If you receive a wrong or damaged product, please report it to us within 24 hours of delivery with photos and we will arrange a replacement or refund. For a size exchange, please contact us within 7 days of delivery. Approved refunds are processed to the original payment method; banks/payment providers typically take 5&ndash;7 business days to credit the amount after we initiate the refund. Shipping charges, where applicable, are non-refundable except for damaged/incorrect items.
           </p>
-        </article>
-
-        <article id="privacy-policy" class="p-6 sm:p-8 rounded-2xl bg-brand-mist border border-brand-border scroll-mt-24">
-          <h3 class="font-serif text-2xl font-semibold text-brand-black">Privacy Policy</h3>
+              <p class="nb-page-num">Page 2 of 5</p>
+            </div>
+          </article>
+          <article id="privacy-policy" class="nb-page" data-nb-page="2" aria-label="Privacy Policy">
+            <div class="nb-page-inner"><h3 class="font-serif text-2xl font-semibold text-brand-black">Privacy Policy</h3>
           <p class="text-sm text-brand-slate mt-3 leading-relaxed">
             We collect the details you provide at checkout (name, phone, email, shipping address) only to process and deliver your order and to contact you about it. Payments are handled by our payment gateway partner; we do not collect or store your card or bank credentials. We do not sell your personal information. To ask about, correct or delete your information, contact help@manurrindia.com.
           </p>
-        </article>
-
-        <article id="shipping-and-delivery" class="p-6 sm:p-8 rounded-2xl bg-brand-mist border border-brand-border scroll-mt-24">
-          <h3 class="font-serif text-2xl font-semibold text-brand-black">Shipping and Delivery</h3>
+              <p class="nb-page-num">Page 3 of 5</p>
+            </div>
+          </article>
+          <article id="shipping-and-delivery" class="nb-page" data-nb-page="3" aria-label="Shipping and Delivery">
+            <div class="nb-page-inner"><h3 class="font-serif text-2xl font-semibold text-brand-black">Shipping and Delivery</h3>
           <p class="text-sm text-brand-slate mt-3 leading-relaxed">
             Orders are dispatched within 2&ndash;3 business days of payment confirmation. Delivery timelines and any shipping charges are shown/confirmed at checkout or order confirmation. Contact help@manurrindia.com or +91 8051575103 for delivery queries.
           </p>
           <p class="text-sm text-brand-slate mt-3 leading-relaxed">
             Dispatch address: Shop No. 113A, Radhika Residential, Tetuliya, Ankduara, Baliapur, Dhanbad, Jharkhand 828201.
           </p>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <!-- CONTACT SECTION -->
-  <section id="contact" class="py-16 sm:py-24">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="rounded-3xl bg-brand-black text-white p-8 sm:p-12 lg:p-16">
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
-          <div>
-            <p class="text-xs font-semibold uppercase tracking-widest text-neutral-400">Get in Touch</p>
-            <h2 class="font-serif text-3xl sm:text-4xl font-semibold mt-2">Contact Us</h2>
-            <p class="text-sm text-neutral-300 mt-3 max-w-md leading-relaxed">
+              <p class="nb-page-num">Page 4 of 5</p>
+            </div>
+          </article>
+          <article id="contact" class="nb-page" data-nb-page="4" aria-label="Contact Us">
+            <div class="nb-page-inner">
+              <p class="text-xs font-semibold uppercase tracking-widest text-brand-slate">Get in Touch</p>
+              <h3 class="font-serif text-2xl font-semibold text-brand-black mt-1">Contact Us</h3>
+              <p class="text-sm text-brand-slate mt-3 max-w-md leading-relaxed">
               Have a question about our products, bulk orders, or partnerships? Reach out to Manurr Essentials directly. Address: Shop No. 113A, Radhika Residential, Tetuliya, Ankduara, Baliapur, Dhanbad, Jharkhand 828201.
             </p>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <a id="contact-phone-link" href="tel:+918051575103" class="p-5 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/10 transition-colors">
-              <div class="text-[11px] uppercase tracking-wider text-neutral-400">Phone</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-6">
+                <a id="contact-phone-link" href="tel:+918051575103" class="p-5 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/10 transition-colors">
+              <div class="text-[11px] uppercase tracking-wider text-brand-slate">Phone</div>
               <div id="contact-phone-display" class="text-base font-semibold mt-1">+91 8051575103</div>
             </a>
-            <a id="contact-email-link" href="mailto:help@manurrindia.com" class="p-5 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/10 transition-colors">
-              <div class="text-[11px] uppercase tracking-wider text-neutral-400">Email</div>
+                <a id="contact-email-link" href="mailto:help@manurrindia.com" class="p-5 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/10 transition-colors">
+              <div class="text-[11px] uppercase tracking-wider text-brand-slate">Email</div>
               <div id="contact-email-display" class="text-base font-semibold mt-1 break-all">help@manurrindia.com</div>
             </a>
+              </div>
+              <p class="nb-page-num">Page 5 of 5</p>
+            </div>
+          </article>
           </div>
+        </div>
+        <div class="nb-controls">
+          <button type="button" class="nb-arrow" id="nb-prev" aria-label="Previous policy page">&#8592;</button>
+          <div class="nb-dots" id="nb-dots" aria-label="Policy page indicator"></div>
+          <span class="nb-count" id="nb-count">1 / 5</span>
+          <button type="button" class="nb-arrow" id="nb-next" aria-label="Next policy page">&#8594;</button>
         </div>
       </div>
     </div>
@@ -1545,6 +1580,89 @@
       updateCustomerView();
       verifyCashfreeReturn();
     });
+  </script>
+
+  <script>
+    // Policy notebook: swipe / tabs / arrows / hash deep-links
+    (function () {
+      var track = document.getElementById('nb-track');
+      if (!track) return;
+      var pages = Array.prototype.slice.call(track.querySelectorAll('.nb-page'));
+      var tabs = Array.prototype.slice.call(document.querySelectorAll('.nb-tab'));
+      var dotsBox = document.getElementById('nb-dots');
+      var count = document.getElementById('nb-count');
+      var prev = document.getElementById('nb-prev');
+      var next = document.getElementById('nb-next');
+      var current = 0;
+      var dots = pages.map(function (page, i) {
+        var d = document.createElement('button');
+        d.type = 'button';
+        d.className = 'nb-dot';
+        d.setAttribute('aria-label', 'Go to policy page ' + (i + 1));
+        d.addEventListener('click', function () { goTo(i, true); });
+        dotsBox.appendChild(d);
+        return d;
+      });
+      function render() {
+        tabs.forEach(function (t, i) { t.classList.toggle('nb-active', i === current); });
+        dots.forEach(function (d, i) { d.classList.toggle('nb-active', i === current); });
+        count.textContent = (current + 1) + ' / ' + pages.length;
+        prev.disabled = current === 0;
+        next.disabled = current === pages.length - 1;
+      }
+      function goTo(i, updateHash) {
+        current = Math.max(0, Math.min(pages.length - 1, i));
+        track.scrollTo({ left: current * track.clientWidth, behavior: 'smooth' });
+        render();
+        if (updateHash && pages[current].id) {
+          history.replaceState(null, '', '#' + pages[current].id);
+        }
+      }
+      tabs.forEach(function (t) {
+        t.addEventListener('click', function () { goTo(parseInt(t.getAttribute('data-nb-go'), 10), true); });
+      });
+      prev.addEventListener('click', function () { goTo(current - 1, true); });
+      next.addEventListener('click', function () { goTo(current + 1, true); });
+      var ticking = false;
+      track.addEventListener('scroll', function () {
+        if (ticking) return;
+        ticking = true;
+        requestAnimationFrame(function () {
+          var i = Math.round(track.scrollLeft / track.clientWidth);
+          if (i !== current && i >= 0 && i < pages.length) { current = i; render(); }
+          ticking = false;
+        });
+      });
+      function openFromHash(scroll) {
+        var id = (location.hash || '').replace('#', '');
+        var idx = pages.findIndex(function (p) { return p.id === id; });
+        if (idx >= 0) {
+          current = idx;
+          track.scrollTo({ left: idx * track.clientWidth, behavior: 'auto' });
+          render();
+          if (scroll) document.getElementById('policies').scrollIntoView({ behavior: 'smooth' });
+          return true;
+        }
+        if (id === 'policies') { render(); return true; }
+        return false;
+      }
+      document.querySelectorAll('a[href^="#"]').forEach(function (a) {
+        var id = a.getAttribute('href').slice(1);
+        if (pages.some(function (p) { return p.id === id; })) {
+          a.addEventListener('click', function (e) {
+            e.preventDefault();
+            history.pushState(null, '', '#' + id);
+            openFromHash(true);
+          });
+        }
+      });
+      window.addEventListener('hashchange', function () { openFromHash(true); });
+      window.addEventListener('resize', function () {
+        track.scrollTo({ left: current * track.clientWidth, behavior: 'auto' });
+      });
+      render();
+      if (location.hash) openFromHash(false);
+    })();
   </script>
 </body>
 </html>

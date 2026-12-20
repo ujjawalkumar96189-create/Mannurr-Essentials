@@ -1163,7 +1163,7 @@
       localStorage.setItem(STORAGE_KEYS.CART, JSON.stringify(cart));
       updateCartBadge();
       renderProducts();
-      showToast(`Added ${addQty} × "${prod.name}" to cart`);
+      // no-add-toast: floating basket bounce is the feedback
     }
 
     function buyNow(productId, qty) {

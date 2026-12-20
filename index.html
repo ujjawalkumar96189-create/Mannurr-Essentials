@@ -1603,7 +1603,7 @@
         d.type = 'button';
         d.className = 'nb-dot';
         d.setAttribute('aria-label', 'Go to policy page ' + (i + 1));
-        d.addEventListener('click', function () { goTo(i, true); });
+        d.addEventListener('click', function () { goTo(i); });
         dotsBox.appendChild(d);
         return d;
       });
@@ -1614,19 +1614,19 @@
         prev.disabled = current === 0;
         next.disabled = current === pages.length - 1;
       }
-      function goTo(i, updateHash) {
+      function goTo(i) {
         current = Math.max(0, Math.min(pages.length - 1, i));
         track.scrollTo({ left: current * track.clientWidth, behavior: 'smooth' });
         render();
-        if (updateHash && pages[current].id) {
-          history.replaceState(null, '', '#' + pages[current].id);
-        }
+        // Do not write the policy page into the URL hash: a saved #contact
+        // would make the next visit jump straight to Get in Touch.
+        // Explicit Contact/Terms links still set the hash (deep-links work).
       }
       tabs.forEach(function (t) {
-        t.addEventListener('click', function () { goTo(parseInt(t.getAttribute('data-nb-go'), 10), true); });
+        t.addEventListener('click', function () { goTo(parseInt(t.getAttribute('data-nb-go'), 10)); });
       });
-      prev.addEventListener('click', function () { goTo(current - 1, true); });
-      next.addEventListener('click', function () { goTo(current + 1, true); });
+      prev.addEventListener('click', function () { goTo(current - 1); });
+      next.addEventListener('click', function () { goTo(current + 1); });
       var ticking = false;
       track.addEventListener('scroll', function () {
         if (ticking) return;
@@ -1664,8 +1664,16 @@
       window.addEventListener('resize', function () {
         track.scrollTo({ left: current * track.clientWidth, behavior: 'auto' });
       });
+      if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
       render();
-      if (location.hash) openFromHash(false);
+      if (location.hash) {
+        openFromHash(false);
+      } else {
+        current = 0;
+        track.scrollTo({ left: 0, behavior: 'auto' });
+        render();
+        window.scrollTo(0, 0);
+      }
     })();
   </script>
 </body>

@@ -757,6 +757,8 @@
     let logoData = null;
     let adminCredentials = { ...DEFAULT_ADMIN_CREDENTIALS };
     let cart = [];
+    let productModalQty = 1;
+    let productModalPrice = 0;
     let pgSettings = { ...DEFAULT_PG_SETTINGS };
     let orders = [];
     let isAdminLoggedIn = false;
@@ -782,7 +784,12 @@
         if (savedLogo) logoData = savedLogo;
 
         const savedCart = localStorage.getItem(STORAGE_KEYS.CART);
-        if (savedCart) cart = JSON.parse(savedCart);
+        if (savedCart) {
+          const parsedCart = JSON.parse(savedCart);
+          cart = Array.isArray(parsedCart) ? parsedCart
+            .filter(i => i && i.id)
+            .map(i => ({ ...i, price: Number(i.price) || 0, qty: Math.min(99, Math.max(1, parseInt(i.qty, 10) || 1)) })) : [];
+        }
 
         const savedPg = localStorage.getItem(STORAGE_KEYS.PG_SETTINGS);
         if (savedPg) pgSettings = { ...DEFAULT_PG_SETTINGS, ...JSON.parse(savedPg) };
@@ -919,21 +926,26 @@
       document.getElementById('cart-count-badge').textContent = totalQty;
     }
 
-    function addToCart(productId) {
-      const prod = products.find(p => p.id === productId);
-      if (!prod) return;
-      const existing = cart.find(i => i.id === productId);
-      if (existing) existing.qty += 1;
-      else cart.push({ id: prod.id, name: prod.name, price: Number(prod.price), qty: 1 });
-      localStorage.setItem(STORAGE_KEYS.CART, JSON.stringify(cart));
-      updateCartBadge();
-      showToast(`Added "${prod.name}" to cart`);
+    function clampQty(qty) {
+      return Math.min(99, Math.max(1, parseInt(qty, 10) || 1));
     }
 
-    function buyNow(productId) {
+    function addToCart(productId, qty) {
       const prod = products.find(p => p.id === productId);
       if (!prod) return;
-      cart = [{ id: prod.id, name: prod.name, price: Number(prod.price), qty: 1 }];
+      const addQty = clampQty(qty === undefined ? 1 : qty);
+      const existing = cart.find(i => i.id === productId);
+      if (existing) existing.qty = clampQty((parseInt(existing.qty, 10) || 0) + addQty);
+      else cart.push({ id: prod.id, name: prod.name, price: Number(prod.price), qty: addQty });
+      localStorage.setItem(STORAGE_KEYS.CART, JSON.stringify(cart));
+      updateCartBadge();
+      showToast(`Added ${addQty} × "${prod.name}" to cart`);
+    }
+
+    function buyNow(productId, qty) {
+      const prod = products.find(p => p.id === productId);
+      if (!prod) return;
+      cart = [{ id: prod.id, name: prod.name, price: Number(prod.price), qty: clampQty(qty === undefined ? 1 : qty) }];
       localStorage.setItem(STORAGE_KEYS.CART, JSON.stringify(cart));
       updateCartBadge();
       openCheckoutFromCart();
@@ -942,6 +954,8 @@
     function openProduct(productId) {
       const prod = products.find(p => p.id === productId);
       if (!prod) return;
+      productModalQty = 1;
+      productModalPrice = Number(prod.price) || 0;
       const imgUrl = escapeHtml(prod.image || `https://placehold.co/800x800/f1f5f9/0a0a0a?text=${encodeURIComponent(prod.name)}`);
       document.getElementById('product-detail-content').innerHTML = `
         <div class="aspect-square bg-brand-mist overflow-hidden">
@@ -952,14 +966,34 @@
           <h3 class="font-serif text-2xl font-semibold text-brand-black mt-1">${escapeHtml(prod.name)}</h3>
           <div class="text-xl font-bold text-brand-black mt-2">₹${Number(prod.price).toLocaleString('en-IN')}</div>
           ${prod.description ? `<p class="text-sm text-brand-slate mt-3 leading-relaxed">${escapeHtml(prod.description)}</p>` : ''}
-          <div class="grid grid-cols-2 gap-2 mt-5">
-            <button onclick="addToCart('${prod.id}')" class="py-3 rounded-xl border border-brand-border text-sm font-semibold text-brand-black hover:bg-brand-mist transition-colors">Add to Cart</button>
-            <button onclick="closeProductModal(); buyNow('${prod.id}')" class="py-3 rounded-xl bg-brand-black text-white text-sm font-semibold hover:bg-neutral-800 transition-colors">Buy Now</button>
+          <div class="flex items-center justify-between mt-5">
+            <span class="text-sm font-semibold text-brand-black">Quantity</span>
+            <div class="flex items-center gap-2">
+              <button onclick="changeProductQty(-1)" aria-label="Decrease quantity" class="w-9 h-9 rounded-xl border border-brand-border text-base font-bold text-brand-black hover:bg-brand-mist transition-colors">−</button>
+              <span id="product-qty-display" class="text-sm font-bold w-8 text-center">1</span>
+              <button onclick="changeProductQty(1)" aria-label="Increase quantity" class="w-9 h-9 rounded-xl border border-brand-border text-base font-bold text-brand-black hover:bg-brand-mist transition-colors">+</button>
+            </div>
+          </div>
+          <div class="flex items-center justify-between mt-3 text-sm">
+            <span class="text-brand-slate">Total</span>
+            <span id="product-qty-total" class="font-bold text-brand-black">₹${Number(prod.price).toLocaleString('en-IN')}</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2 mt-4">
+            <button onclick="addToCart('${prod.id}', productModalQty)" class="py-3 rounded-xl border border-brand-border text-sm font-semibold text-brand-black hover:bg-brand-mist transition-colors">Add to Cart</button>
+            <button onclick="closeProductModal(); buyNow('${prod.id}', productModalQty)" class="py-3 rounded-xl bg-brand-black text-white text-sm font-semibold hover:bg-neutral-800 transition-colors">Buy Now</button>
           </div>
         </div>
       `;
       document.getElementById('product-modal').classList.remove('hidden');
       document.body.style.overflow = 'hidden';
+    }
+
+    function changeProductQty(delta) {
+      productModalQty = clampQty(productModalQty + delta);
+      const qtyEl = document.getElementById('product-qty-display');
+      if (qtyEl) qtyEl.textContent = productModalQty;
+      const totalEl = document.getElementById('product-qty-total');
+      if (totalEl) totalEl.textContent = `₹${(productModalPrice * productModalQty).toLocaleString('en-IN')}`;
     }
 
     function closeProductModal() {
@@ -999,13 +1033,13 @@
       container.innerHTML = cart.map(item => `
         <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl border border-brand-border">
           <div>
-            <div class="text-sm font-semibold text-brand-black">${item.name}</div>
-            <div class="text-xs text-brand-slate">₹${item.price.toLocaleString('en-IN')} × ${item.qty}</div>
+            <div class="text-sm font-semibold text-brand-black">${escapeHtml(item.name)}</div>
+            <div class="text-xs text-brand-slate">₹${Number(item.price).toLocaleString('en-IN')} × ${item.qty} = <span class="font-semibold text-brand-black">₹${(Number(item.price) * item.qty).toLocaleString('en-IN')}</span></div>
           </div>
           <div class="flex items-center gap-2">
-            <button onclick="changeCartQty('${item.id}', -1)" class="w-7 h-7 rounded-lg border border-brand-border text-sm font-bold">-</button>
+            <button onclick="changeCartQty('${item.id}', -1)" aria-label="Decrease quantity" title="${item.qty <= 1 ? 'Remove item' : 'Decrease quantity'}" class="w-8 h-8 rounded-lg border border-brand-border text-sm font-bold hover:bg-brand-mist transition-colors">−</button>
             <span class="text-xs font-semibold w-5 text-center">${item.qty}</span>
-            <button onclick="changeCartQty('${item.id}', 1)" class="w-7 h-7 rounded-lg border border-brand-border text-sm font-bold">+</button>
+            <button onclick="changeCartQty('${item.id}', 1)" aria-label="Increase quantity" class="w-8 h-8 rounded-lg border border-brand-border text-sm font-bold hover:bg-brand-mist transition-colors">+</button>
           </div>
         </div>
       `).join('');
@@ -1014,8 +1048,9 @@
     function changeCartQty(id, delta) {
       const idx = cart.findIndex(i => i.id === id);
       if (idx === -1) return;
-      cart[idx].qty += delta;
-      if (cart[idx].qty <= 0) cart.splice(idx, 1);
+      const nextQty = (parseInt(cart[idx].qty, 10) || 1) + delta;
+      if (nextQty <= 0) cart.splice(idx, 1);
+      else cart[idx].qty = Math.min(99, nextQty);
       localStorage.setItem(STORAGE_KEYS.CART, JSON.stringify(cart));
       updateCartBadge();
       renderCartItems();

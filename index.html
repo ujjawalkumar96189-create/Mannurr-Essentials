@@ -1056,6 +1056,15 @@
 
       grid.innerHTML = visibleProducts.map(p => {
         const imgUrl = escapeHtml(p.image || `https://placehold.co/600x480/f1f5f9/0a0a0a?text=${encodeURIComponent(p.name)}`);
+        const cartItem = cart.find(i => i.id === p.id);
+        const cardQty = cartItem ? clampQty(cartItem.qty) : 0;
+        const cardAction = cardQty > 0
+          ? `<div class="card-qty-stepper flex items-center justify-between px-1 py-1 sm:py-1.5 rounded-md sm:rounded-lg bg-brand-black text-white" onclick="event.stopPropagation()">
+              <button onclick="event.stopPropagation(); changeCardQty('${p.id}', -1)" aria-label="Decrease quantity" title="${cardQty <= 1 ? 'Remove item' : 'Decrease quantity'}" class="w-6 h-6 sm:w-7 sm:h-7 rounded-md text-sm font-bold hover:bg-neutral-800 transition-colors">−</button>
+              <span class="text-[11px] sm:text-xs font-bold">${cardQty}</span>
+              <button onclick="event.stopPropagation(); changeCardQty('${p.id}', 1)" aria-label="Increase quantity" class="w-6 h-6 sm:w-7 sm:h-7 rounded-md text-sm font-bold hover:bg-neutral-800 transition-colors">+</button>
+            </div>`
+          : `<button onclick="event.stopPropagation(); addToCart('${p.id}')" class="px-1 py-1.5 sm:py-2 rounded-md sm:rounded-lg border border-brand-border text-[10px] sm:text-xs font-semibold text-brand-black hover:bg-brand-mist transition-colors">Add</button>`;
         return `
           <div class="rounded-lg sm:rounded-2xl border border-brand-border bg-white overflow-hidden flex flex-col hover:shadow-lg transition-shadow">
             <div class="aspect-square bg-brand-mist overflow-hidden cursor-pointer" onclick="openProduct('${p.id}')" role="button" aria-label="View ${escapeHtml(p.name)}">
@@ -1068,9 +1077,7 @@
               <div class="mt-auto pt-1.5 sm:pt-3 border-t border-brand-border">
                 <div class="text-xs sm:text-base font-bold text-brand-black mb-1.5">₹${Number(p.price).toLocaleString('en-IN')}</div>
                 <div class="grid grid-cols-1 gap-1">
-                  <button onclick="event.stopPropagation(); addToCart('${p.id}')" class="px-1 py-1.5 sm:py-2 rounded-md sm:rounded-lg border border-brand-border text-[10px] sm:text-xs font-semibold text-brand-black hover:bg-brand-mist transition-colors">
-                    Add
-                  </button>
+                  ${cardAction}
                   <button onclick="event.stopPropagation(); buyNow('${p.id}')" class="px-1 py-1.5 sm:py-2 rounded-md sm:rounded-lg bg-brand-black text-white text-[10px] sm:text-xs font-semibold hover:bg-neutral-800 transition-colors">
                     Buy Now
                   </button>
@@ -1100,6 +1107,7 @@
       else cart.push({ id: prod.id, name: prod.name, price: Number(prod.price), qty: addQty });
       localStorage.setItem(STORAGE_KEYS.CART, JSON.stringify(cart));
       updateCartBadge();
+      renderProducts();
       showToast(`Added ${addQty} × "${prod.name}" to cart`);
     }
 
@@ -1109,6 +1117,7 @@
       cart = [{ id: prod.id, name: prod.name, price: Number(prod.price), qty: clampQty(qty === undefined ? 1 : qty) }];
       localStorage.setItem(STORAGE_KEYS.CART, JSON.stringify(cart));
       updateCartBadge();
+      renderProducts();
       openCheckoutFromCart();
     }
 
@@ -1215,6 +1224,11 @@
       localStorage.setItem(STORAGE_KEYS.CART, JSON.stringify(cart));
       updateCartBadge();
       renderCartItems();
+      renderProducts();
+    }
+
+    function changeCardQty(id, delta) {
+      changeCartQty(id, delta);
     }
 
     async function openCheckoutFromCart() {
@@ -1380,6 +1394,7 @@
       cart = [];
       localStorage.setItem(STORAGE_KEYS.CART, JSON.stringify(cart));
       updateCartBadge();
+      renderProducts();
 
       document.getElementById('pg-modal-provider').textContent = 'Order Confirmed';
       document.getElementById('pg-modal-mode').textContent = 'RECEIPT';

@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Manurr Essentials — A Manurr India Pvt. Ltd. Company</title>
+  <link rel="icon" type="image/webp" href="https://mannurr-store.manurressentials.workers.dev/assets/manur-favicon.webp" />
+  <link rel="apple-touch-icon" href="https://mannurr-store.manurressentials.workers.dev/assets/manur-favicon.webp" />
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Cashfree v3 Checkout SDK -->
@@ -71,8 +73,8 @@
       <div class="flex items-center justify-between h-20">
         <!-- Brand Logo & Name -->
         <a href="#top" class="flex items-center gap-3 group">
-          <div id="header-logo-container" class="h-10 flex items-center">
-            <!-- Vector Logo injected via JS -->
+          <div id="header-logo-container" class="h-10 flex items-center shrink-0">
+            <img src="https://mannurr-store.manurressentials.workers.dev/assets/manur-logo.webp" alt="Mannurr Essentials" class="h-8 sm:h-10 w-auto max-w-[132px] sm:max-w-[176px] object-contain" />
           </div>
           <div class="hidden sm:block leading-tight border-l border-brand-border pl-3">
             <div class="text-sm font-semibold tracking-wide text-brand-black">Manurr Essentials</div>
@@ -623,7 +625,7 @@
             <div>
               <h4 class="text-base font-semibold text-brand-black">Company Logo Management</h4>
               <p class="text-xs text-brand-slate mt-1">
-                Your storefront currently displays the crisp vector SVG recreation of the <strong>MANUR</strong> logo. You can also upload your raster image file below.
+                Your storefront currently displays your uploaded <strong>MANUR</strong> logo. You can also upload a different image file below.
               </p>
             </div>
             <div class="p-5 rounded-2xl border border-brand-border bg-brand-mist space-y-4">
@@ -631,7 +633,7 @@
               <input type="file" accept="image/*" onchange="handleLogoUpload(event)" class="w-full text-xs text-brand-slate file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-brand-black file:text-white hover:file:bg-neutral-800" />
               <div class="pt-2">
                 <button type="button" onclick="resetDefaultLogo()" class="text-xs text-red-600 font-medium underline underline-offset-4">
-                  Reset to Default Vector MANUR Logo
+                  Reset to Default MANUR Logo
                 </button>
               </div>
             </div>
@@ -689,7 +691,7 @@
     const STORAGE_KEYS = {
       PRODUCTS: 'manurr_essentials_products_v1',
       COMPANY: 'manurr_essentials_company_v1',
-      LOGO: 'manurr_essentials_logo_v1',
+      LOGO: 'manurr_essentials_logo_v2',
       ADMIN_AUTH: 'manurr_essentials_admin_session_v1',
       ADMIN_CREDS: 'manurr_essentials_admin_creds_v1',
       CUSTOMER: 'manurr_essentials_customer_v1',
@@ -802,9 +804,9 @@
     function renderLogo() {
       const container = document.getElementById('header-logo-container');
       if (logoData) {
-        container.innerHTML = `<img src="${logoData}" alt="Manurr Logo" class="h-9 w-auto object-contain" />`;
+        container.innerHTML = `<img src="${logoData}" alt="Mannurr Essentials" class="h-8 sm:h-10 w-auto max-w-[132px] sm:max-w-[176px] object-contain" />`;
       } else {
-        container.innerHTML = DEFAULT_SVG_LOGO;
+        container.innerHTML = `<img src="https://mannurr-store.manurressentials.workers.dev/assets/manur-logo.webp" alt="Mannurr Essentials" class="h-8 sm:h-10 w-auto max-w-[132px] sm:max-w-[176px] object-contain" />`;
       }
     }
 

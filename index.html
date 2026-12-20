@@ -84,6 +84,21 @@
       #splash,#splash .splash-logo,#splash .splash-name span,#splash .splash-line,#splash .splash-tag{animation-duration:.01s!important;animation-delay:0s!important}
       #splash{animation-delay:.25s!important}
     }
+
+    /* Animated floating basket (visible only when cart has items) */
+    #floating-basket{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translate(-50%,90px);z-index:45;display:flex;align-items:center;gap:10px;background:#0A0A0A;color:#fff;border:none;border-radius:9999px;padding:10px 18px 10px 14px;box-shadow:0 10px 30px rgba(0,0,0,.35);cursor:pointer;touch-action:manipulation;opacity:0;pointer-events:none;transition:transform .35s cubic-bezier(.22,1,.36,1),opacity .3s ease;max-width:calc(100vw - 32px)}
+    #floating-basket.basket-show{transform:translate(-50%,0);opacity:1;pointer-events:auto}
+    #floating-basket .basket-icon{font-size:22px;line-height:1;display:inline-block;transform-origin:50% 20%}
+    #floating-basket.basket-bounce .basket-icon{animation:basketBounce .55s cubic-bezier(.28,.84,.42,1)}
+    #floating-basket.basket-bounce{animation:basketWiggle .55s ease}
+    @keyframes basketBounce{0%{transform:translateY(0) rotate(0)}30%{transform:translateY(-9px) rotate(-10deg)}55%{transform:translateY(0) rotate(7deg)}75%{transform:translateY(-4px) rotate(-4deg)}100%{transform:translateY(0) rotate(0)}}
+    @keyframes basketWiggle{0%,100%{margin-left:0}25%{margin-left:-3px}55%{margin-left:3px}80%{margin-left:-1px}}
+    #floating-basket .basket-meta{text-align:left;line-height:1.15}
+    #floating-basket .basket-count{font-size:11px;font-weight:600;color:#CBD5E1;white-space:nowrap}
+    #floating-basket .basket-total{font-size:15px;font-weight:800;white-space:nowrap}
+    #floating-basket .basket-view{font-size:13px;font-weight:700;white-space:nowrap;border-left:1px solid rgba(255,255,255,.25);padding-left:10px}
+    body.basket-visible #toast{bottom:calc(82px + env(safe-area-inset-bottom,0px))}
+    @media (prefers-reduced-motion: reduce){#floating-basket{transition:none}#floating-basket.basket-bounce,#floating-basket.basket-bounce .basket-icon{animation:none}}
 </style>
 </head>
 <body class="bg-white text-brand-black font-sans antialiased selection:bg-brand-black selection:text-white">
@@ -795,6 +810,14 @@
     </div>
   </div>
 
+
+  <!-- ANIMATED FLOATING BASKET (shows when cart qty >= 1) -->
+  <button id="floating-basket" type="button" onclick="openCartModal()" aria-label="View cart">
+    <span class="basket-icon" aria-hidden="true">🧺</span>
+    <span class="basket-meta"><span class="basket-count" id="basket-count">0 items</span><br><span class="basket-total" id="basket-total">₹0</span></span>
+    <span class="basket-view">View Cart ›</span>
+  </button>
+
   <!-- TOAST NOTIFICATION -->
   <div id="toast" class="toast-compact hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-[60] px-3.5 py-2 rounded-xl bg-brand-black text-white text-[11px] leading-tight font-semibold shadow-lg text-center" style="max-width:min(78vw,320px);width:max-content"></div>
 
@@ -1091,10 +1114,40 @@
       }).join('');
     }
 
+    let basketPrevQty = null;
+    function updateFloatingBasket(totalQty) {
+      const basket = document.getElementById('floating-basket');
+      if (!basket) return;
+      const total = cart.reduce((sum, item) => sum + Number(item.price) * item.qty, 0);
+      document.getElementById('basket-count').textContent = totalQty === 1 ? '1 item' : totalQty + ' items';
+      document.getElementById('basket-total').textContent = '₹' + total.toLocaleString('en-IN');
+      const modalOpen = ['cart-modal','checkout-modal','product-modal','customer-modal','pg-modal','admin-modal']
+        .some(id => { const el = document.getElementById(id); return el && !el.classList.contains('hidden'); });
+      const show = totalQty >= 1 && !modalOpen;
+      basket.classList.toggle('basket-show', show);
+      document.body.classList.toggle('basket-visible', show);
+      if (show && basketPrevQty !== null && totalQty !== basketPrevQty) {
+        basket.classList.remove('basket-bounce');
+        void basket.offsetWidth;
+        basket.classList.add('basket-bounce');
+        setTimeout(() => basket.classList.remove('basket-bounce'), 600);
+      }
+      basketPrevQty = totalQty;
+    }
+
     function updateCartBadge() {
       const totalQty = cart.reduce((sum, item) => sum + item.qty, 0);
       document.getElementById('cart-count-badge').textContent = totalQty;
+      updateFloatingBasket(totalQty);
     }
+
+    // Hide basket while any modal is open, restore after
+    ['cart-modal','checkout-modal','product-modal','customer-modal','pg-modal','admin-modal'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el && window.MutationObserver) {
+        new MutationObserver(() => updateCartBadge()).observe(el, { attributes: true, attributeFilter: ['class'] });
+      }
+    });
 
     function clampQty(qty) {
       return Math.min(99, Math.max(1, parseInt(qty, 10) || 1));

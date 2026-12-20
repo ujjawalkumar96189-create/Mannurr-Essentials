@@ -603,26 +603,17 @@
         </div>
       </div>
 
-      <!-- LOGIN VIEW (No visible credentials hint) -->
+      <!-- LOGIN VIEW: admin signs in with the normal email-code login -->
       <div id="admin-login-view" class="p-8 sm:p-12 flex items-center justify-center">
-        <form onsubmit="handleAdminLogin(event)" class="w-full max-w-sm space-y-5">
-          <div class="text-center">
+        <div class="w-full max-w-sm space-y-5 text-center">
+          <div>
             <h4 class="font-serif text-2xl font-semibold text-brand-black">Administrator Sign In</h4>
-            <p class="text-xs text-brand-slate mt-1.5">Enter your Admin ID and Password to manage products and company details.</p>
+            <p id="admin-login-message" class="text-xs text-brand-slate mt-1.5">Admin uses the normal Login. Sign in with your admin email — a 6-digit code comes to that email, no password needed.</p>
           </div>
-          <div>
-            <label class="block text-xs font-medium text-neutral-700 mb-1">Admin ID / Email</label>
-            <input id="admin-id-input" type="text" required autocomplete="username" class="w-full px-3.5 py-2.5 rounded-xl border border-brand-border text-sm focus:outline-none focus:border-brand-black" />
-          </div>
-          <div>
-            <label class="block text-xs font-medium text-neutral-700 mb-1">Password</label>
-            <input id="admin-pass-input" type="password" required autocomplete="current-password" class="w-full px-3.5 py-2.5 rounded-xl border border-brand-border text-sm focus:outline-none focus:border-brand-black" />
-          </div>
-          <p id="admin-login-error" class="hidden text-xs text-red-600 font-medium text-center"></p>
-          <button type="submit" class="w-full py-3 rounded-xl bg-brand-black text-white text-sm font-semibold hover:bg-neutral-800 transition-colors">
-            Access Dashboard
+          <button type="button" onclick="closeAdminModal();openCustomerModal()" class="w-full py-3 rounded-xl bg-brand-black text-white text-sm font-semibold hover:bg-neutral-800 transition-colors">
+            Login with email code
           </button>
-        </form>
+        </div>
       </div>
 
       <!-- DASHBOARD VIEW -->
@@ -651,12 +642,10 @@
 
         <!-- TAB 1: PRODUCTS -->
         <div id="admin-tab-products" class="p-6 sm:p-8 max-h-[68vh] overflow-y-auto space-y-6">
-          <div class="p-5 rounded-2xl bg-amber-50 border border-amber-200 space-y-3">
-            <h4 class="text-sm font-semibold text-brand-black">Server Admin Token (required to publish products)</h4>
-            <p class="text-xs text-brand-slate">Products are now stored on the server so every customer can see them. Enter the same strong token you saved in Cloudflare as the <strong>ADMIN_TOKEN</strong> secret on the mannurr-store Worker. It is kept only for this browser session.</p>
-            <input id="admin-token-input" type="password" autocomplete="off" placeholder="Server admin token" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-brand-border text-sm focus:outline-none focus:border-brand-black" />
+          <div class="p-5 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-3">
+            <h4 class="text-sm font-semibold text-brand-black">Signed in as admin</h4>
+            <p class="text-xs text-brand-slate">Products you add, edit or delete here publish on the server for every customer. No token or password needed — your email login is the admin login.</p>
             <div class="flex flex-wrap gap-2">
-              <button type="button" onclick="saveAdminToken()" class="px-4 py-2 rounded-xl bg-brand-black text-white text-xs font-semibold">Save token for this session</button>
               <button type="button" id="import-local-btn" onclick="importLocalProducts()" class="hidden px-4 py-2 rounded-xl border border-brand-border bg-white text-xs font-semibold">Import products saved in this browser</button>
             </div>
             <p id="admin-products-status" class="hidden text-xs font-medium"></p>
@@ -788,44 +777,19 @@
           </div>
         </div>
 
-        <!-- TAB 6: SECURITY & CREDENTIALS -->
+        <!-- TAB 6: SECURITY -->
         <div id="admin-tab-security" class="hidden p-6 sm:p-8 max-h-[68vh] overflow-y-auto">
-          <form onsubmit="handleUpdateAdminCredentials(event)" class="space-y-5 max-w-xl">
+          <div class="space-y-4 max-w-xl">
             <div>
-              <h4 class="text-base font-semibold text-brand-black">Update Admin Credentials</h4>
-              <p class="text-xs text-brand-slate mt-0.5">Change your Admin ID and password used to sign in to this portal. Changes are saved in this browser.</p>
+              <h4 class="text-base font-semibold text-brand-black">Admin Login Security</h4>
+              <p class="text-xs text-brand-slate mt-0.5">There is no admin password. Admin access is tied to one email address and verified on the server every time you publish a product.</p>
             </div>
-            <div>
-              <label class="block text-xs font-medium text-neutral-700 mb-1">Current Password *</label>
-              <input id="sec-current-pass" type="password" required placeholder="Enter current password" class="w-full px-3.5 py-2.5 rounded-xl border border-brand-border text-sm focus:outline-none focus:border-brand-black" />
+            <div class="p-4 rounded-2xl bg-brand-mist border border-brand-border text-xs space-y-2">
+              <p><span class="font-semibold text-brand-black">Signed in as:</span> <span id="sec-admin-email">—</span></p>
+              <p class="text-brand-slate">To sign in: tap <strong>Login</strong>, enter your admin email, and enter the 6-digit code sent to that email. Customers signing in with any other email get a normal account only.</p>
+              <p class="text-brand-slate">Keep that email account secure — anyone who can read its login codes can open this portal. Use Logout here when you finish on a shared device.</p>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label class="block text-xs font-medium text-neutral-700 mb-1">New Admin ID / Email *</label>
-                <input id="sec-new-id" type="text" required placeholder="admin@manurrindia.com" class="w-full px-3.5 py-2.5 rounded-xl border border-brand-border text-sm focus:outline-none focus:border-brand-black" />
-              </div>
-              <div>
-                <label class="block text-xs font-medium text-neutral-700 mb-1">Short Username (Optional)</label>
-                <input id="sec-new-altid" type="text" placeholder="admin" class="w-full px-3.5 py-2.5 rounded-xl border border-brand-border text-sm focus:outline-none focus:border-brand-black" />
-              </div>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label class="block text-xs font-medium text-neutral-700 mb-1">New Password *</label>
-                <input id="sec-new-pass" type="password" required minlength="6" placeholder="Minimum 6 characters" class="w-full px-3.5 py-2.5 rounded-xl border border-brand-border text-sm focus:outline-none focus:border-brand-black" />
-              </div>
-              <div>
-                <label class="block text-xs font-medium text-neutral-700 mb-1">Confirm New Password *</label>
-                <input id="sec-confirm-pass" type="password" required minlength="6" placeholder="Re-enter new password" class="w-full px-3.5 py-2.5 rounded-xl border border-brand-border text-sm focus:outline-none focus:border-brand-black" />
-              </div>
-            </div>
-            <p id="sec-error-msg" class="hidden text-xs text-red-600 font-medium"></p>
-            <div class="pt-2">
-              <button type="submit" class="px-6 py-3 rounded-xl bg-brand-black text-white text-xs font-semibold hover:bg-neutral-800 transition-colors">
-                Save New Credentials
-              </button>
-            </div>
-          </form>
+          </div>
         </div>
 
       </div>
@@ -861,13 +825,7 @@
     const CASHFREE_WORKER_URL = 'https://mannurr-cashfree.manurressentials.workers.dev';
     const STORE_WORKER_URL = 'https://mannurr-store.manurressentials.workers.dev';
     const AUTH_WORKER_URL = 'https://mannurr-auth.manurressentials.workers.dev';
-    const ADMIN_TOKEN_SESSION_KEY = 'manurr_essentials_admin_token_session_v1';
 
-    const DEFAULT_ADMIN_CREDENTIALS = {
-      id: 'admin@manurrindia.com',
-      altId: 'admin',
-      password: 'Manurr@2026'
-    };
 
     const DEFAULT_SVG_LOGO = `
       <svg viewBox="0 0 360 72" class="h-8 sm:h-9 w-auto" xmlns="http://www.w3.org/2000/svg" aria-label="MANUR Logo">
@@ -901,7 +859,6 @@
     let legacyLocalProducts = [];
     let companyData = { ...DEFAULT_COMPANY_DATA };
     let logoData = null;
-    let adminCredentials = { ...DEFAULT_ADMIN_CREDENTIALS };
     let cart = [];
     let productModalQty = 1;
     let productModalPrice = 0;
@@ -949,22 +906,25 @@
         const savedOrders = localStorage.getItem(STORAGE_KEYS.ORDERS);
         if (savedOrders) orders = JSON.parse(savedOrders);
 
-        const savedCreds = localStorage.getItem(STORAGE_KEYS.ADMIN_CREDS);
-        if (savedCreds) adminCredentials = { ...DEFAULT_ADMIN_CREDENTIALS, ...JSON.parse(savedCreds) };
+        // Old browser-only admin credentials are retired: admin is now the
+        // verified email login, checked on the server.
+        localStorage.removeItem(STORAGE_KEYS.ADMIN_CREDS);
+        sessionStorage.removeItem(STORAGE_KEYS.ADMIN_AUTH);
+        sessionStorage.removeItem('manurr_essentials_admin_token_session_v1');
 
         const savedSession = localStorage.getItem(STORAGE_KEYS.CUSTOMER_SESSION);
         if (savedSession) {
           try {
             const session = JSON.parse(savedSession);
             if (session && session.email && session.token) {
-              customerUser = { email: session.email, token: session.token, expires_at: session.expires_at };
+              customerUser = { email: session.email, token: session.token, expires_at: session.expires_at, is_admin: session.is_admin === true };
             }
           } catch (e) { customerUser = null; }
         }
         // Old unverified name/contact login is no longer a signed-in state.
         localStorage.removeItem(STORAGE_KEYS.CUSTOMER);
 
-        isAdminLoggedIn = sessionStorage.getItem(STORAGE_KEYS.ADMIN_AUTH) === 'true';
+        isAdminLoggedIn = Boolean(customerUser && customerUser.is_admin);
       } catch (err) {
         console.error('Failed to load saved state:', err);
       }
@@ -1598,18 +1558,25 @@
         });
         customerUser = {
           email: data.customer.email,
+          is_admin: data.customer.is_admin === true,
           token: data.token,
           expires_at: data.expires_at
         };
         localStorage.setItem(STORAGE_KEYS.CUSTOMER_SESSION, JSON.stringify(customerUser));
         localStorage.removeItem(STORAGE_KEYS.CUSTOMER);
         setCustomerStatus('');
+        isAdminLoggedIn = customerUser.is_admin;
         updateCustomerView();
         await fetchSavedAddresses();
         closeCustomerModal();
-        showToast(savedAddresses.length
-          ? 'Welcome back! Your saved address will be filled at checkout.'
-          : 'Signed in! Your address will be saved after checkout.');
+        if (customerUser.is_admin) {
+          openAdminModal();
+          showToast('Welcome, Admin! Signed in with your admin email.');
+        } else {
+          showToast(savedAddresses.length
+            ? 'Welcome back! Your saved address will be filled at checkout.'
+            : 'Signed in! Your address will be saved after checkout.');
+        }
       } catch (err) {
         setCustomerStatus(err.message, true);
       } finally {
@@ -1621,12 +1588,14 @@
       if (!customerUser?.token) { updateCustomerView(); return; }
       try {
         const data = await authRequest('/auth/me', { headers: authHeaders() });
-        customerUser = { ...customerUser, email: data.customer.email, expires_at: data.expires_at };
+        customerUser = { ...customerUser, email: data.customer.email, expires_at: data.expires_at, is_admin: data.customer.is_admin === true };
+        isAdminLoggedIn = customerUser.is_admin;
         localStorage.setItem(STORAGE_KEYS.CUSTOMER_SESSION, JSON.stringify(customerUser));
         updateCustomerView();
         await fetchSavedAddresses();
       } catch (err) {
         customerUser = null;
+        isAdminLoggedIn = false;
         savedAddresses = [];
         localStorage.removeItem(STORAGE_KEYS.CUSTOMER_SESSION);
         updateCustomerView();
@@ -1802,6 +1771,7 @@
     async function handleCustomerLogout() {
       const token = customerUser?.token;
       customerUser = null;
+      isAdminLoggedIn = false;
       savedAddresses = [];
       localStorage.removeItem(STORAGE_KEYS.CUSTOMER_SESSION);
       localStorage.removeItem(STORAGE_KEYS.CUSTOMER);
@@ -1848,34 +1818,19 @@
         dashView.classList.add('hidden');
         logoutBtn.classList.add('hidden');
         badge.classList.add('hidden');
-      }
-    }
-
-    function handleAdminLogin(e) {
-      e.preventDefault();
-      const idVal = document.getElementById('admin-id-input').value.trim();
-      const passVal = document.getElementById('admin-pass-input').value;
-      const errEl = document.getElementById('admin-login-error');
-
-      if ((idVal.toLowerCase() === adminCredentials.id.toLowerCase() || (adminCredentials.altId && idVal.toLowerCase() === adminCredentials.altId.toLowerCase())) && passVal === adminCredentials.password) {
-        isAdminLoggedIn = true;
-        sessionStorage.setItem(STORAGE_KEYS.ADMIN_AUTH, 'true');
-        errEl.classList.add('hidden');
-        document.getElementById('admin-id-input').value = '';
-        document.getElementById('admin-pass-input').value = '';
-        updateAdminView();
-        showToast('Signed in to Admin Portal');
-      } else {
-        errEl.textContent = 'Invalid Admin ID or Password.';
-        errEl.classList.remove('hidden');
+        const msg = document.getElementById('admin-login-message');
+        if (msg) {
+          msg.textContent = customerUser?.email
+            ? 'You are signed in with a customer email, not the admin email. Logout, then Login with your admin email to open this portal.'
+            : 'Admin uses the normal Login. Sign in with your admin email — a 6-digit code comes to that email, no password needed.';
+        }
       }
     }
 
     function handleAdminLogout() {
-      isAdminLoggedIn = false;
-      sessionStorage.removeItem(STORAGE_KEYS.ADMIN_AUTH);
-      updateAdminView();
-      showToast('Logged out');
+      // Admin session is the email-login session: logging out ends both.
+      closeAdminModal();
+      handleCustomerLogout();
     }
 
     function switchAdminTab(tabName) {
@@ -1895,21 +1850,6 @@
       if (tabName === 'security') renderSecurityForm();
     }
 
-    function getAdminToken() {
-      const input = document.getElementById('admin-token-input');
-      const fromInput = input ? input.value.trim() : '';
-      return fromInput || sessionStorage.getItem(ADMIN_TOKEN_SESSION_KEY) || '';
-    }
-
-    function saveAdminToken() {
-      const input = document.getElementById('admin-token-input');
-      const token = input ? input.value.trim() : '';
-      if (!token) { setAdminProductsStatus('Enter the server admin token first.', true); return; }
-      sessionStorage.setItem(ADMIN_TOKEN_SESSION_KEY, token);
-      setAdminProductsStatus('Token saved for this session. You can now add, edit or delete products.', false);
-      updateImportLocalButton();
-    }
-
     function setAdminProductsStatus(message, isError) {
       const el = document.getElementById('admin-products-status');
       if (!el) return;
@@ -1927,15 +1867,14 @@
     }
 
     async function adminApi(path, options = {}) {
-      const token = getAdminToken();
-      if (!token) throw new Error('Enter and save the server admin token first. Products are not published without it.');
+      const token = customerUser?.token;
+      if (!token || !customerUser.is_admin) throw new Error('Sign in with the admin email first. Products are not published without it.');
       const res = await fetch(STORE_WORKER_URL + path, {
         ...options,
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, ...(options.headers || {}) }
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || `Request failed (${res.status}).`);
-      sessionStorage.setItem(ADMIN_TOKEN_SESSION_KEY, token);
       return data;
     }
 
@@ -2126,39 +2065,8 @@
     }
 
     function renderSecurityForm() {
-      document.getElementById('sec-new-id').value = adminCredentials.id;
-      document.getElementById('sec-new-altid').value = adminCredentials.altId || '';
-      document.getElementById('sec-current-pass').value = '';
-      document.getElementById('sec-new-pass').value = '';
-      document.getElementById('sec-confirm-pass').value = '';
-      document.getElementById('sec-error-msg').classList.add('hidden');
-    }
-
-    function handleUpdateAdminCredentials(e) {
-      e.preventDefault();
-      const errEl = document.getElementById('sec-error-msg');
-      const currentPass = document.getElementById('sec-current-pass').value;
-      const newId = document.getElementById('sec-new-id').value.trim();
-      const newAltId = document.getElementById('sec-new-altid').value.trim();
-      const newPass = document.getElementById('sec-new-pass').value;
-      const confirmPass = document.getElementById('sec-confirm-pass').value;
-
-      if (currentPass !== adminCredentials.password) {
-        errEl.textContent = 'Current password is incorrect.';
-        errEl.classList.remove('hidden');
-        return;
-      }
-      if (newPass !== confirmPass) {
-        errEl.textContent = 'New password and confirm password do not match.';
-        errEl.classList.remove('hidden');
-        return;
-      }
-
-      adminCredentials = { id: newId, altId: newAltId, password: newPass };
-      localStorage.setItem(STORAGE_KEYS.ADMIN_CREDS, JSON.stringify(adminCredentials));
-      errEl.classList.add('hidden');
-      renderSecurityForm();
-      showToast('Admin credentials updated successfully!');
+      const el = document.getElementById('sec-admin-email');
+      if (el) el.textContent = customerUser?.email || '—';
     }
 
     window.addEventListener('DOMContentLoaded', () => {

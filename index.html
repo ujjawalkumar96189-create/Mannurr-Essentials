@@ -64,6 +64,12 @@
     .nb-dot{width:9px;height:9px;border-radius:9999px;border:none;background:#CBD5E1;cursor:pointer;padding:0}
     .nb-dot.nb-active{background:#0A0A0A;transform:scale(1.25)}
     .nb-count{font-size:12px;font-weight:600;color:#64748B;min-width:36px;text-align:center}
+    /* Policies hidden from homepage flow; overlay only via menu / policy links */
+    #policies{display:none}
+    #policies.policies-open{display:block;position:fixed;inset:0;z-index:70;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#fff;padding-top:calc(4px + env(safe-area-inset-top,0px));padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+    body.policies-locked{overflow:hidden}
+    body.policies-locked #floating-basket{opacity:0!important;pointer-events:none!important}
+    #policies-close{position:sticky;top:calc(8px + env(safe-area-inset-top,0px));float:right;z-index:5;width:38px;height:38px;border-radius:9999px;border:1px solid #E2E8F0;background:#0A0A0A;color:#fff;font-size:17px;line-height:1;cursor:pointer;touch-action:manipulation;box-shadow:0 6px 18px rgba(0,0,0,.18)}
   
     /* Opening splash: logo + ESSENTIAL'S */
     #splash{position:fixed;inset:0;z-index:9999;background:#050505;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;cursor:pointer;animation:splashOut .45s ease 1.8s forwards}
@@ -320,8 +326,9 @@
   </section>
 
   <!-- POLICIES SECTION -->
-  <section id="policies" class="py-8 sm:py-10 border-b border-brand-border scroll-mt-20">
+  <section id="policies" class="py-8 sm:py-10 border-b border-brand-border scroll-mt-20" role="dialog" aria-modal="true" aria-label="Store Policies" aria-hidden="true">
     <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+      <button type="button" id="policies-close" aria-label="Close policies">&#10005;</button>
       <div class="max-w-2xl mb-4">
         <p class="text-xs font-semibold uppercase tracking-widest text-brand-slate">Policies</p>
         <h2 class="font-serif text-2xl sm:text-3xl font-semibold text-brand-black mt-1">Store Policies</h2>
@@ -2203,6 +2210,8 @@
       var count = document.getElementById('nb-count');
       var prev = document.getElementById('nb-prev');
       var next = document.getElementById('nb-next');
+      var section = document.getElementById('policies');
+      var closeBtn = document.getElementById('policies-close');
       var current = 0;
       var dots = pages.map(function (page, i) {
         var d = document.createElement('button');
@@ -2243,17 +2252,39 @@
           ticking = false;
         });
       });
+      function openPolicies(idx) {
+        current = Math.max(0, Math.min(pages.length - 1, idx));
+        section.classList.add('policies-open');
+        section.setAttribute('aria-hidden', 'false');
+        document.body.classList.add('policies-locked');
+        render();
+        // Recalc after unhide so swipe track lands on the right page.
+        requestAnimationFrame(function () {
+          track.scrollTo({ left: current * track.clientWidth, behavior: 'auto' });
+          section.scrollTop = 0;
+          render();
+        });
+      }
+      function closePolicies() {
+        section.classList.remove('policies-open');
+        section.setAttribute('aria-hidden', 'true');
+        document.body.classList.remove('policies-locked');
+        var id = (location.hash || '').replace('#', '');
+        if (id === 'policies' || pages.some(function (p) { return p.id === id; })) {
+          history.pushState(null, '', location.pathname + location.search);
+        }
+      }
+      window.openPolicies = openPolicies;
+      window.closePolicies = closePolicies;
+      if (closeBtn) closeBtn.addEventListener('click', closePolicies);
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && section.classList.contains('policies-open')) closePolicies();
+      });
       function openFromHash(scroll) {
         var id = (location.hash || '').replace('#', '');
         var idx = pages.findIndex(function (p) { return p.id === id; });
-        if (idx >= 0) {
-          current = idx;
-          track.scrollTo({ left: idx * track.clientWidth, behavior: 'auto' });
-          render();
-          if (scroll) document.getElementById('policies').scrollIntoView({ behavior: 'smooth' });
-          return true;
-        }
-        if (id === 'policies') { render(); return true; }
+        if (idx >= 0) { openPolicies(idx); return true; }
+        if (id === 'policies') { openPolicies(current); return true; }
         return false;
       }
       document.querySelectorAll('a[href^="#"]').forEach(function (a) {
@@ -2266,9 +2297,11 @@
           });
         }
       });
-      window.addEventListener('hashchange', function () { openFromHash(true); });
+      window.addEventListener('hashchange', function () { if (!openFromHash(true)) closePolicies(); });
       window.addEventListener('resize', function () {
-        track.scrollTo({ left: current * track.clientWidth, behavior: 'auto' });
+        if (section.classList.contains('policies-open')) {
+          track.scrollTo({ left: current * track.clientWidth, behavior: 'auto' });
+        }
       });
       if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
       render();

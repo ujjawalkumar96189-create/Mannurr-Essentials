@@ -140,7 +140,7 @@
   <!-- PRODUCTS SECTION -->
   <section id="products" class="py-16 sm:py-24 border-b border-brand-border">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-10">
+      <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-4 sm:mb-6">
         <div>
           <p class="text-xs font-semibold uppercase tracking-widest text-brand-slate">Catalog</p>
           <h2 class="font-serif text-3xl sm:text-4xl font-semibold text-brand-black mt-1">Products</h2>
@@ -149,6 +149,20 @@
         <div id="product-count-label" class="text-xs font-medium text-brand-slate">
           21 Products Listed
         </div>
+      </div>
+
+      <!-- Product Search -->
+      <div class="mb-4 sm:mb-6">
+        <div class="relative w-full sm:max-w-xl">
+          <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm pointer-events-none" aria-hidden="true">🔍</span>
+          <input id="product-search" type="text" inputmode="search" autocomplete="off" aria-label="Search products"
+            placeholder="Search perfume, T-shirts, hoodies…"
+            oninput="onProductSearch(this.value)"
+            class="w-full py-3 pl-10 pr-11 rounded-xl border border-brand-border bg-white text-sm text-brand-black placeholder:text-brand-slate focus:outline-none focus:ring-2 focus:ring-brand-black/20 focus:border-brand-black" />
+          <button id="product-search-clear" type="button" onclick="clearProductSearch()" aria-label="Clear search"
+            class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg text-brand-slate hover:bg-brand-mist hover:text-brand-black transition-colors">✕</button>
+        </div>
+        <p id="product-search-result" class="hidden mt-2 text-xs font-medium text-brand-slate" aria-live="polite"></p>
       </div>
 
       <!-- Product Grid / Empty State -->
@@ -752,6 +766,7 @@
     let products = [];
     let productsLoading = true;
     let productsError = '';
+    let productSearchQuery = '';
     let legacyLocalProducts = [];
     let companyData = { ...DEFAULT_COMPANY_DATA };
     let logoData = null;
@@ -867,11 +882,37 @@
       }
     }
 
+    function productMatchesSearch(p, query) {
+      const terms = String(query || '').toLowerCase().trim().split(/\s+/).filter(Boolean);
+      if (terms.length === 0) return true;
+      const haystack = [p.name, p.category, p.description].filter(Boolean).join(' ').toLowerCase();
+      return terms.every(term => haystack.includes(term));
+    }
+
+    function getVisibleProducts() {
+      return products.filter(p => productMatchesSearch(p, productSearchQuery));
+    }
+
+    function onProductSearch(value) {
+      productSearchQuery = value || '';
+      const clearBtn = document.getElementById('product-search-clear');
+      if (clearBtn) clearBtn.classList.toggle('hidden', productSearchQuery.length === 0);
+      renderProducts();
+    }
+
+    function clearProductSearch() {
+      const input = document.getElementById('product-search');
+      if (input) { input.value = ''; input.focus(); }
+      onProductSearch('');
+    }
+
     function renderProducts() {
       const grid = document.getElementById('products-grid');
       const countLabel = document.getElementById('product-count-label');
+      const searchResult = document.getElementById('product-search-result');
       if (productsLoading) {
         countLabel.textContent = 'Loading products…';
+        if (searchResult) { searchResult.textContent = ''; searchResult.classList.add('hidden'); }
         grid.innerHTML = `<div class="col-span-full py-16 px-6 rounded-3xl border border-brand-border text-center bg-brand-mist"><p class="text-sm text-brand-slate">Loading products…</p></div>`;
         return;
       }
@@ -893,7 +934,32 @@
         return;
       }
 
-      grid.innerHTML = products.map(p => {
+      const visibleProducts = getVisibleProducts();
+      const trimmedQuery = productSearchQuery.trim();
+      if (searchResult) {
+        if (trimmedQuery) {
+          searchResult.textContent = `${visibleProducts.length} product${visibleProducts.length === 1 ? '' : 's'} found for "${trimmedQuery}"`;
+          searchResult.classList.remove('hidden');
+        } else {
+          searchResult.textContent = '';
+          searchResult.classList.add('hidden');
+        }
+      }
+
+      if (visibleProducts.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full py-16 px-6 rounded-3xl border-2 border-dashed border-brand-border text-center bg-brand-mist">
+            <h3 class="font-serif text-xl font-semibold text-brand-black">No products found</h3>
+            <p class="text-xs text-brand-slate mt-2 max-w-sm mx-auto">
+              Nothing matches &ldquo;${escapeHtml(trimmedQuery)}&rdquo;. Try &ldquo;perfume&rdquo;, &ldquo;T-shirt&rdquo; or &ldquo;hoodie&rdquo;.
+            </p>
+            <button onclick="clearProductSearch()" class="mt-4 px-4 py-2 rounded-lg bg-brand-black text-white text-xs font-semibold hover:bg-neutral-800 transition-colors">Clear search</button>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = visibleProducts.map(p => {
         const imgUrl = escapeHtml(p.image || `https://placehold.co/600x480/f1f5f9/0a0a0a?text=${encodeURIComponent(p.name)}`);
         return `
           <div class="rounded-lg sm:rounded-2xl border border-brand-border bg-white overflow-hidden flex flex-col hover:shadow-lg transition-shadow">

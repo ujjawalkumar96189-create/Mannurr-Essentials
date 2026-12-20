@@ -39,24 +39,23 @@
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-    /* Policy notebook */
-    .nb-wrap{max-width:880px;margin:0 auto}
+    /* Policies: plain white compact swipe pages */
+    .nb-wrap{max-width:640px;margin:0 auto}
     .nb-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 10px -1px;position:relative;z-index:2}
-    .nb-tab{padding:9px 14px;border:1px solid #E2E8F0;border-bottom:none;border-radius:12px 12px 0 0;background:#F1F5F9;color:#475569;font-size:13px;font-weight:600;cursor:pointer;transition:all .2s}
+    .nb-tab{padding:6px 10px;border:1px solid #E2E8F0;border-bottom:none;border-radius:12px 12px 0 0;background:#F1F5F9;color:#475569;font-size:12px;font-weight:600;cursor:pointer;transition:all .2s}
     .nb-tab:hover{background:#fff;color:#0A0A0A}
-    .nb-tab.nb-active{background:#FFFBEB;color:#0A0A0A;box-shadow:0 -4px 14px rgba(0,0,0,.06)}
-    .nb-book{position:relative;border:1px solid #E7DFC8;border-radius:6px 18px 18px 6px;background:#FFFBEB;box-shadow:0 18px 40px rgba(0,0,0,.10),6px 0 0 #FDE68A,12px 0 0 #FEF3C7;overflow:hidden}
-    .nb-spiral{position:absolute;left:0;top:0;bottom:0;width:34px;z-index:3;pointer-events:none;background:radial-gradient(circle at 17px 22px,#fff 0 6px,#CBD5E1 7px 8px,transparent 9px);background-size:34px 44px;background-repeat:repeat-y;border-right:2px solid rgba(244,114,182,.35)}
+    .nb-tab.nb-active{background:#fff;color:#0A0A0A;}
+    .nb-book{position:relative;border:1px solid #E2E8F0;border-radius:12px;background:#fff;overflow:hidden}
     .nb-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;-webkit-overflow-scrolling:touch;scrollbar-width:none}
     .nb-track::-webkit-scrollbar{display:none}
-    .nb-page{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;min-height:430px;background:repeating-linear-gradient(#FFFBEB 0 31px,#E0E7FF 31px 32px)}
-    .nb-page-inner{padding:34px 26px 30px 58px;max-width:720px}
-    @media(min-width:640px){.nb-page-inner{padding:44px 52px 38px 76px}.nb-page{min-height:460px}}
-    .nb-page h3{font-size:28px}
-    .nb-page p{font-size:15px}
-    .nb-page-num{margin-top:28px;font-size:11px!important;letter-spacing:.14em;text-transform:uppercase;color:#94A3B8;font-weight:600}
-    .nb-controls{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:18px}
-    .nb-arrow{width:44px;height:44px;border-radius:9999px;border:1px solid #E2E8F0;background:#fff;font-size:20px;cursor:pointer;transition:all .2s}
+    .nb-page{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;height:320px;overflow-y:auto;background:#fff}
+    .nb-page-inner{padding:18px 20px 16px}
+    @media(min-width:640px){.nb-page-inner{padding:22px 28px 18px}.nb-page{height:340px}}
+    .nb-page h3{font-size:20px}
+    .nb-page p{font-size:13px;line-height:1.55;margin-top:8px}
+    .nb-page-num{margin-top:14px;font-size:11px!important;letter-spacing:.14em;text-transform:uppercase;color:#94A3B8;font-weight:600}
+    .nb-controls{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:10px}
+    .nb-arrow{width:34px;height:34px;border-radius:9999px;border:1px solid #E2E8F0;background:#fff;font-size:16px;cursor:pointer;transition:all .2s}
     .nb-arrow:hover{background:#0A0A0A;color:#fff}
     .nb-arrow:disabled{opacity:.3;cursor:default;background:#fff;color:#0A0A0A}
     .nb-dots{display:flex;gap:8px}
@@ -185,25 +184,24 @@
     </div>
   </section>
 
-  <!-- POLICIES NOTEBOOK SECTION -->
-  <section id="policies" class="py-16 sm:py-24 border-b border-brand-border scroll-mt-20">
-    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="max-w-2xl mb-8">
+  <!-- POLICIES SECTION -->
+  <section id="policies" class="py-8 sm:py-10 border-b border-brand-border scroll-mt-20">
+    <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="max-w-2xl mb-4">
         <p class="text-xs font-semibold uppercase tracking-widest text-brand-slate">Policies</p>
-        <h2 class="font-serif text-3xl sm:text-4xl font-semibold text-brand-black mt-1">Store Policies</h2>
+        <h2 class="font-serif text-2xl sm:text-3xl font-semibold text-brand-black mt-1">Store Policies</h2>
         <p class="text-sm text-brand-slate mt-3 leading-relaxed">
           Please read our Terms and Conditions, Refunds and Cancellations, Privacy Policy, and Shipping and Delivery policy before placing an order. For any question, contact us at
           <a href="mailto:help@manurrindia.com" class="font-medium text-brand-black underline underline-offset-4">help@manurrindia.com</a>
           or <a href="tel:+918051575103" class="font-medium text-brand-black underline underline-offset-4">+91 8051575103</a>.
         </p>
-        <p class="text-xs text-brand-slate mt-2">Swipe the notebook pages, tap a tab, or use the arrows.</p>
+        <p class="text-xs text-brand-slate mt-2">Swipe the pages, tap a tab, or use the arrows.</p>
       </div>
 
-      <div class="nb-wrap" id="policy-notebook">
+      <div class="nb-wrap" id="policy-pages">
         <div class="nb-tabs" role="tablist" aria-label="Policy pages"><button type="button" class="nb-tab" data-nb-go="0" aria-label="Open Terms and Conditions page">Terms</button><button type="button" class="nb-tab" data-nb-go="1" aria-label="Open Refunds and Cancellations page">Refunds</button><button type="button" class="nb-tab" data-nb-go="2" aria-label="Open Privacy Policy page">Privacy</button><button type="button" class="nb-tab" data-nb-go="3" aria-label="Open Shipping and Delivery page">Shipping</button><button type="button" class="nb-tab" data-nb-go="4" aria-label="Open Contact Us page">Contact</button></div>
         <div class="nb-book">
-          <div class="nb-spiral" aria-hidden="true"></div>
-          <div class="nb-track" id="nb-track" tabindex="0" aria-label="Swipeable policy notebook">
+          <div class="nb-track" id="nb-track" tabindex="0" aria-label="Swipeable policy pages">
           <article id="terms-and-conditions" class="nb-page" data-nb-page="0" aria-label="Terms and Conditions">
             <div class="nb-page-inner"><h3 class="font-serif text-2xl font-semibold text-brand-black">Terms and Conditions</h3>
           <p class="text-sm text-brand-slate mt-3 leading-relaxed">
@@ -1588,7 +1586,7 @@
   </script>
 
   <script>
-    // Policy notebook: swipe / tabs / arrows / hash deep-links
+    // Policy pages: swipe / tabs / arrows / hash deep-links
     (function () {
       var track = document.getElementById('nb-track');
       if (!track) return;

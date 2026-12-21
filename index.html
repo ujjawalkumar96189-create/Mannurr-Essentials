@@ -1288,8 +1288,7 @@
       document.getElementById('chk-total-display').textContent = `₹${total.toLocaleString('en-IN')}`;
 
       const methods = [
-        { id: pgSettings.provider, label: `${pgSettings.provider} (Cards / Netbanking / UPI)` },
-        { id: 'UPI', label: `Direct UPI QR (${pgSettings.upiId || 'manurr@upi'})` }
+        { id: pgSettings.provider, label: `${pgSettings.provider} (Cards / Netbanking / UPI)` }
       ];
       if (pgSettings.codEnabled) methods.push({ id: 'COD', label: 'Cash on Delivery (COD)' });
 
@@ -1310,7 +1309,7 @@
 
     async function handleCheckoutSubmit(e) {
       e.preventDefault();
-      const method = document.querySelector('input[name="pay_method"]:checked')?.value || 'UPI';
+      const method = document.querySelector('input[name="pay_method"]:checked')?.value || pgSettings.provider;
       const total = cart.reduce((s, i) => s + i.price * i.qty, 0);
       pendingOrder = {
         id: 'MNR-' + Math.floor(100000 + Math.random() * 900000),

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://manurrindia.com/sitemap.xml

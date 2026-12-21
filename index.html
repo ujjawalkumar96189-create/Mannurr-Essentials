@@ -232,6 +232,7 @@
         <button type="button" class="side-menu-item" onclick="sideMenuCategory('perfume')"><span>Perfume</span><span class="chev">&#8250;</span></button>
         <button type="button" class="side-menu-item" onclick="sideMenuCategory('t-shirt')"><span>T-Shirts</span><span class="chev">&#8250;</span></button>
         <button type="button" class="side-menu-item" onclick="sideMenuCategory('hoodie')"><span>Hoodies</span><span class="chev">&#8250;</span></button>
+        <button type="button" class="side-menu-item" onclick="sideMenuCategory('electronics')"><span>Electronics</span><span class="chev">&#8250;</span></button>
         <button type="button" class="side-menu-item" onclick="sideMenuCategory('')"><span>All Products</span><span class="chev">&#8250;</span></button>
       </div>
       <div class="side-menu-section" style="border-bottom:none">
@@ -263,7 +264,7 @@
       <div class="sr-only">
         <p>Catalog</p>
         <h2>Products</h2>
-        <div id="product-count-label">22 Products Listed</div>
+        <div id="product-count-label">28 Products Listed</div>
       </div>
 
       <!-- Product Search -->
@@ -271,7 +272,7 @@
         <div class="relative w-full sm:max-w-xl">
           <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm pointer-events-none" aria-hidden="true">🔍</span>
           <input id="product-search" type="text" inputmode="search" autocomplete="off" aria-label="Search products"
-            placeholder="Search perfume, T-shirts, hoodies…"
+            placeholder="Search perfume, T-shirts, hoodies, SSD…"
             oninput="onProductSearch(this.value)"
             class="w-full py-3 pl-10 pr-11 rounded-xl border border-brand-border bg-white text-sm text-brand-black placeholder:text-brand-slate focus:outline-none focus:ring-2 focus:ring-brand-black/20 focus:border-brand-black" />
           <button id="product-search-clear" type="button" onclick="clearProductSearch()" aria-label="Clear search"

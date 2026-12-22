@@ -836,6 +836,8 @@
     };
 
     const CASHFREE_WORKER_URL = 'https://mannurr-cashfree.manurressentials.workers.dev';
+    const PAYU_WORKER_URL = 'https://mannurr-payu.manurressentials.workers.dev';
+    const PAYU_ENABLED = false; // flip to true after PayU activation + keys in Cloudflare Secrets + test payment
     const STORE_WORKER_URL = 'https://mannurr-store.manurressentials.workers.dev';
     const AUTH_WORKER_URL = 'https://mannurr-auth.manurressentials.workers.dev';
 
@@ -1290,6 +1292,7 @@
       const methods = [
         { id: pgSettings.provider, label: `${pgSettings.provider} (Cards / Netbanking / UPI)` }
       ];
+      if (PAYU_ENABLED) methods.push({ id: 'PayU', label: 'PayU (Cards / Netbanking / UPI)' });
       if (pgSettings.codEnabled) methods.push({ id: 'COD', label: 'Cash on Delivery (COD)' });
 
       document.getElementById('checkout-payment-methods').innerHTML = methods.map((m, idx) => `
@@ -1380,6 +1383,19 @@
             <p id="cf-status-msg" class="text-xs text-brand-slate text-center">Click below to redirect to Cashfree Secure Checkout.</p>
             <button id="cf-pay-btn" onclick="startCashfreeRedirect()" class="w-full py-3 rounded-xl bg-brand-black text-white text-sm font-semibold hover:bg-neutral-800">
               Pay ₹${order.total.toLocaleString('en-IN')} via Cashfree
+            </button>
+          </div>
+        `;
+      } else if (order.method === 'PayU') {
+        body.innerHTML = `
+          <div class="space-y-4">
+            <div class="p-4 rounded-2xl bg-brand-mist border border-brand-border text-sm">
+              <div class="flex justify-between"><span>Order ID</span><span class="font-semibold">${order.id}</span></div>
+              <div class="flex justify-between mt-1"><span>Amount</span><span class="font-bold">₹${order.total.toLocaleString('en-IN')}</span></div>
+            </div>
+            <p id="payu-status-msg" class="text-xs text-brand-slate text-center">Click below to redirect to PayU Secure Checkout.</p>
+            <button id="payu-pay-btn" onclick="startPayuRedirect()" class="w-full py-3 rounded-xl bg-brand-black text-white text-sm font-semibold hover:bg-neutral-800">
+              Pay ₹${order.total.toLocaleString('en-IN')} via PayU
             </button>
           </div>
         `;
@@ -1501,6 +1517,64 @@
           pendingOrder = saved;
           localStorage.removeItem(STORAGE_KEYS.PENDING_CASHFREE_ORDER);
           finalizeOrder('Paid via Cashfree');
+        } else if (res.ok && data.paid) {
+          showToast('Payment received. Please contact us with your order ID for confirmation.');
+        } else {
+          showToast('Payment was not confirmed. If money was debited, it will be refunded by your bank.');
+        }
+      } catch (err) {
+        showToast('Could not verify payment yet. Please contact us with your order ID.');
+      }
+    }
+
+    async function startPayuRedirect() {
+      if (!pendingOrder) return;
+      const btn = document.getElementById('payu-pay-btn');
+      const statusEl = document.getElementById('payu-status-msg');
+      btn.disabled = true;
+      btn.textContent = 'Connecting to PayU...';
+      try {
+        const res = await fetch(PAYU_WORKER_URL + '/create-payment', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ customer: pendingOrder.customer, items: pendingOrder.items.map(i => ({ id: i.id, qty: i.qty })) })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.fields || !data.action) throw new Error(data.error || 'Could not create PayU session. Please try again.');
+        pendingOrder.id = data.order_id;
+        pendingOrder.total = data.amount;
+        localStorage.setItem(STORAGE_KEYS.PENDING_CASHFREE_ORDER, JSON.stringify(pendingOrder));
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = data.action;
+        Object.entries(data.fields).forEach(([k, v]) => {
+          const input = document.createElement('input');
+          input.type = 'hidden'; input.name = k; input.value = v;
+          form.appendChild(input);
+        });
+        document.body.appendChild(form);
+        form.submit();
+      } catch (err) {
+        statusEl.textContent = err.message || 'Payment service is unreachable right now. Please try again in a moment.';
+        statusEl.className = 'text-xs text-red-600 text-center font-medium';
+        btn.disabled = false;
+        btn.textContent = `Pay ₹${pendingOrder.total.toLocaleString('en-IN')} via PayU`;
+      }
+    }
+
+    async function verifyPayuReturn() {
+      const orderId = new URLSearchParams(window.location.search).get('payu_order_id');
+      if (!orderId) return;
+      history.replaceState({}, '', window.location.pathname);
+      let saved = null;
+      try { saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.PENDING_CASHFREE_ORDER) || 'null'); } catch (err) { saved = null; }
+      try {
+        const res = await fetch(`${PAYU_WORKER_URL}/verify-order?order_id=${encodeURIComponent(orderId)}`);
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.paid && saved && saved.id === orderId) {
+          pendingOrder = saved;
+          localStorage.removeItem(STORAGE_KEYS.PENDING_CASHFREE_ORDER);
+          finalizeOrder('Paid via PayU');
         } else if (res.ok && data.paid) {
           showToast('Payment received. Please contact us with your order ID for confirmation.');
         } else {
@@ -2117,6 +2191,7 @@
       updateCustomerView();
       restoreCustomerSession();
       verifyCashfreeReturn();
+      verifyPayuReturn();
     });
   </script>
 

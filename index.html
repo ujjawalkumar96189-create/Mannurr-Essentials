@@ -887,6 +887,7 @@
     let productsLoading = true;
     let productsError = '';
     let productSearchQuery = '';
+    let productCategoryFilter = '';
     let legacyLocalProducts = [];
     let companyData = { ...DEFAULT_COMPANY_DATA };
     let logoData = null;
@@ -1023,13 +1024,16 @@
     }
 
     function getVisibleProducts() {
-      const q = productSearchQuery.trim().toLowerCase();
-      if (q === 'fashion') return products.filter(p => /t-shirt|hoodie/i.test(p.category || ''));
+      if (productCategoryFilter) {
+        if (productCategoryFilter === 'fashion') return products.filter(p => /t-shirt|hoodie/i.test(p.category || ''));
+        return products.filter(p => (p.category || '').toLowerCase().includes(productCategoryFilter));
+      }
       return products.filter(p => productMatchesSearch(p, productSearchQuery));
     }
 
     function onProductSearch(value) {
       productSearchQuery = value || '';
+      if (productSearchQuery) productCategoryFilter = '';
       const clearBtn = document.getElementById('product-search-clear');
       if (clearBtn) clearBtn.classList.toggle('hidden', productSearchQuery.length === 0);
       renderProducts();
@@ -1081,6 +1085,10 @@
         }
       }
 
+      if (visibleProducts.length === 0 && productCategoryFilter) {
+        grid.innerHTML = `<div class="col-span-full py-16 px-6 rounded-3xl border-2 border-dashed border-brand-border text-center bg-brand-mist"><h3 class="font-serif text-xl font-semibold text-brand-black">Coming soon</h3><p class="text-xs text-brand-slate mt-2 max-w-sm mx-auto">New products are being added.</p><button onclick="sideMenuCategory('')" class="mt-4 px-4 py-2 rounded-lg bg-brand-black text-white text-xs font-semibold hover:bg-neutral-800 transition-colors">View all products</button></div>`;
+        return;
+      }
       if (visibleProducts.length === 0) {
         grid.innerHTML = `
           <div class="col-span-full py-16 px-6 rounded-3xl border-2 border-dashed border-brand-border text-center bg-brand-mist">
@@ -2370,11 +2378,13 @@
     }
     function sideMenuCategory(term) {
       closeSideMenu();
+      productCategoryFilter = term || '';
+      productSearchQuery = '';
       var input = document.getElementById('product-search');
-      if (input) {
-        input.value = term;
-        input.dispatchEvent(new Event('input', { bubbles: true }));
-      }
+      if (input) input.value = '';
+      var clearBtn = document.getElementById('product-search-clear');
+      if (clearBtn) clearBtn.classList.add('hidden');
+      renderProducts();
       var section = document.getElementById('products');
       if (section) section.scrollIntoView({ behavior: 'smooth' });
     }

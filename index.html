@@ -102,8 +102,14 @@
       #splash{animation-delay:.25s!important}
     }
 
+    body{padding-bottom:calc(62px + env(safe-area-inset-bottom,0px))}
+    #bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:46;background:#fff;border-top:1px solid #E5E7EB;display:flex;padding-bottom:env(safe-area-inset-bottom,0px)}
+    #bottom-nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 0 6px;font-size:10px;font-weight:600;letter-spacing:.04em;color:#475569;background:none;border:none;cursor:pointer;position:relative}
+    #bottom-nav button:active{color:#0A0A0A}
+    #bottom-nav .bn-icon{font-size:19px;line-height:1}
+    #wishlist-count{position:absolute;top:3px;right:calc(50% - 18px);background:#DC2626;color:#fff;font-size:9px;font-weight:800;min-width:15px;height:15px;border-radius:9999px;display:none;align-items:center;justify-content:center;padding:0 4px}
     /* Animated floating basket (visible only when cart has items) */
-    #floating-basket{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translate(-50%,90px);z-index:45;display:flex;align-items:center;gap:10px;background:#0A0A0A;color:#fff;border:none;border-radius:9999px;padding:10px 18px 10px 14px;box-shadow:0 10px 30px rgba(0,0,0,.35);cursor:pointer;touch-action:manipulation;opacity:0;pointer-events:none;transition:transform .35s cubic-bezier(.22,1,.36,1),opacity .3s ease;max-width:calc(100vw - 32px)}
+    #floating-basket{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom,0px));transform:translate(-50%,90px);z-index:45;display:flex;align-items:center;gap:10px;background:#0A0A0A;color:#fff;border:none;border-radius:9999px;padding:10px 18px 10px 14px;box-shadow:0 10px 30px rgba(0,0,0,.35);cursor:pointer;touch-action:manipulation;opacity:0;pointer-events:none;transition:transform .35s cubic-bezier(.22,1,.36,1),opacity .3s ease;max-width:calc(100vw - 32px)}
     #floating-basket.basket-show{transform:translate(-50%,0);opacity:1;pointer-events:auto}
     #floating-basket .basket-icon{font-size:22px;line-height:1;display:inline-block;transform-origin:50% 20%}
     #floating-basket.basket-bounce .basket-icon{animation:basketBounce .55s cubic-bezier(.28,.84,.42,1)}
@@ -826,6 +832,14 @@
 
 
   <!-- ANIMATED FLOATING BASKET (shows when cart qty >= 1) -->
+  <nav id="bottom-nav" aria-label="Bottom navigation">
+    <button type="button" onclick="bottomHome()"><span class="bn-icon" aria-hidden="true">&#8962;</span>HOME</button>
+    <button type="button" onclick="bottomSearch()"><span class="bn-icon" aria-hidden="true">&#128269;</span>SEARCH</button>
+    <button type="button" onclick="bottomWishlist()"><span class="bn-icon" aria-hidden="true">&#9825;</span>WISHLIST<span id="wishlist-count">0</span></button>
+    <button type="button" onclick="openCustomerModal()"><span class="bn-icon" aria-hidden="true">&#128100;</span>ACCOUNT</button>
+    <button type="button" onclick="openSideMenu()"><span class="bn-icon" aria-hidden="true">&#9776;</span>CATEGORIES</button>
+  </nav>
+
   <button id="floating-basket" type="button" onclick="openCartModal()" aria-label="View cart">
     <span class="basket-icon" aria-hidden="true">🧺</span>
     <span class="basket-meta"><span class="basket-count" id="basket-count">0 items</span><br><span class="basket-total" id="basket-total">₹0</span></span>
@@ -888,6 +902,14 @@
     let productsError = '';
     let productSearchQuery = '';
     let productCategoryFilter = '';
+    let wishlist = [];
+    try { wishlist = JSON.parse(localStorage.getItem('mannurr_wishlist') || '[]'); } catch(e) { wishlist = []; }
+    function saveWishlist(){ try{localStorage.setItem('mannurr_wishlist',JSON.stringify(wishlist));}catch(e){} updateWishlistCount(); }
+    function updateWishlistCount(){ const el=document.getElementById('wishlist-count'); if(!el) return; el.textContent=wishlist.length; el.style.display=wishlist.length?'flex':'none'; }
+    function toggleWishlist(id){ const i=wishlist.indexOf(id); if(i>=0) wishlist.splice(i,1); else wishlist.push(id); saveWishlist(); renderProducts(); }
+    function bottomHome(){ productCategoryFilter=''; productSearchQuery=''; const inp=document.getElementById('product-search'); if(inp) inp.value=''; renderProducts(); window.scrollTo({top:0,behavior:'smooth'}); }
+    function bottomSearch(){ const inp=document.getElementById('product-search'); if(inp){ inp.scrollIntoView({behavior:'smooth',block:'center'}); setTimeout(()=>inp.focus(),350); } }
+    function bottomWishlist(){ productCategoryFilter='__wishlist'; productSearchQuery=''; const inp=document.getElementById('product-search'); if(inp) inp.value=''; renderProducts(); const sec=document.getElementById('products'); if(sec) sec.scrollIntoView({behavior:'smooth'}); }
     let legacyLocalProducts = [];
     let companyData = { ...DEFAULT_COMPANY_DATA };
     let logoData = null;
@@ -1024,6 +1046,7 @@
     }
 
     function getVisibleProducts() {
+      if (productCategoryFilter === '__wishlist') return products.filter(p => wishlist.includes(p.id));
       if (productCategoryFilter) {
         if (productCategoryFilter === 'fashion') return products.filter(p => /t-shirt|hoodie/i.test(p.category || ''));
         return products.filter(p => (p.category || '').toLowerCase().includes(productCategoryFilter));
@@ -1046,6 +1069,7 @@
     }
 
     function renderProducts() {
+      updateWishlistCount();
       const grid = document.getElementById('products-grid');
       const countLabel = document.getElementById('product-count-label');
       const searchResult = document.getElementById('product-search-result');
@@ -1086,7 +1110,7 @@
       }
 
       if (visibleProducts.length === 0 && productCategoryFilter) {
-        grid.innerHTML = `<div class="col-span-full py-16 px-6 rounded-3xl border-2 border-dashed border-brand-border text-center bg-brand-mist"><h3 class="font-serif text-xl font-semibold text-brand-black">Coming soon</h3><p class="text-xs text-brand-slate mt-2 max-w-sm mx-auto">New products are being added.</p><button onclick="sideMenuCategory('')" class="mt-4 px-4 py-2 rounded-lg bg-brand-black text-white text-xs font-semibold hover:bg-neutral-800 transition-colors">View all products</button></div>`;
+        grid.innerHTML = `<div class="col-span-full py-16 px-6 rounded-3xl border-2 border-dashed border-brand-border text-center bg-brand-mist"><h3 class="font-serif text-xl font-semibold text-brand-black">${productCategoryFilter==='__wishlist' ? 'Wishlist is empty' : 'Coming soon'}</h3><p class="text-xs text-brand-slate mt-2 max-w-sm mx-auto">${productCategoryFilter==='__wishlist' ? 'Tap the heart on any product to add it here.' : 'New products are being added.'}</p><button onclick="sideMenuCategory('')" class="mt-4 px-4 py-2 rounded-lg bg-brand-black text-white text-xs font-semibold hover:bg-neutral-800 transition-colors">View all products</button></div>`;
         return;
       }
       if (visibleProducts.length === 0) {
@@ -1115,8 +1139,9 @@
           : `<button onclick="event.stopPropagation(); addToCart('${p.id}')" class="px-1 py-1.5 sm:py-2 rounded-md sm:rounded-lg border border-brand-border text-[10px] sm:text-xs font-semibold text-brand-black hover:bg-brand-mist transition-colors">Add</button>`;
         return `
           <div class="rounded-lg sm:rounded-2xl border border-brand-border bg-white overflow-hidden flex flex-col hover:shadow-lg transition-shadow">
-            <div class="aspect-square bg-brand-mist overflow-hidden cursor-pointer" onclick="openProduct('${p.id}')" role="button" aria-label="View ${escapeHtml(p.name)}">
+            <div class="relative aspect-square bg-brand-mist overflow-hidden cursor-pointer" onclick="openProduct('${p.id}')" role="button" aria-label="View ${escapeHtml(p.name)}">
               <img src="${imgUrl}" alt="${escapeHtml(p.name)}" onerror="this.src='https://placehold.co/600x480/f1f5f9/0a0a0a?text=Product'" class="w-full h-full object-cover" />
+              <button type="button" aria-label="Add to wishlist" onclick="event.stopPropagation(); toggleWishlist('${p.id}')" class="absolute top-1 right-1 w-7 h-7 rounded-full bg-white/90 shadow flex items-center justify-center text-sm ${wishlist.includes(p.id) ? 'text-red-600' : 'text-neutral-500'}">${wishlist.includes(p.id) ? '&#9829;' : '&#9825;'}</button>
             </div>
             <div class="p-1.5 sm:p-3 flex-1 flex flex-col">
               <div class="hidden sm:block text-[9px] font-semibold uppercase tracking-widest text-brand-slate truncate">${escapeHtml(p.category || 'Essentials')}</div>

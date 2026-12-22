@@ -238,10 +238,10 @@
       </div>
       <div class="side-menu-section" style="border-bottom:none">
         <div class="side-menu-title">Help & Support<!-- menu v2 --></div>
-        <a href="#terms-and-conditions" class="side-menu-item" onclick="closeSideMenu()"><span>Terms and Conditions</span><span class="chev">&#8250;</span></a>
-        <a href="#refunds-and-cancellations" class="side-menu-item" onclick="closeSideMenu()"><span>Refunds and Cancellations</span><span class="chev">&#8250;</span></a>
-        <a href="#privacy-policy" class="side-menu-item" onclick="closeSideMenu()"><span>Privacy Policy</span><span class="chev">&#8250;</span></a>
-        <a href="#shipping-and-delivery" class="side-menu-item" onclick="closeSideMenu()"><span>Shipping and Delivery</span><span class="chev">&#8250;</span></a>
+        <button type="button" class="side-menu-item" onclick="closeSideMenu();openPolicyPopup('terms-and-conditions')"><span>Terms and Conditions</span><span class="chev">&#8250;</span></button>
+        <button type="button" class="side-menu-item" onclick="closeSideMenu();openPolicyPopup('refunds-and-cancellations')"><span>Refunds and Cancellations</span><span class="chev">&#8250;</span></button>
+        <button type="button" class="side-menu-item" onclick="closeSideMenu();openPolicyPopup('privacy-policy')"><span>Privacy Policy</span><span class="chev">&#8250;</span></button>
+        <button type="button" class="side-menu-item" onclick="closeSideMenu();openPolicyPopup('shipping-and-delivery')"><span>Shipping and Delivery</span><span class="chev">&#8250;</span></button>
         <button type="button" class="side-menu-item" onclick="closeSideMenu();openContactPopup()"><span>Contact Us</span><span class="chev">&#8250;</span></button>
         <button type="button" class="side-menu-item" onclick="closeSideMenu();openAdminModal()"><span>Admin Portal</span><span class="chev">&#8250;</span></button>
       </div>
@@ -568,6 +568,16 @@
   </div>
 
   <!-- PAYMENT GATEWAY MODAL -->
+  <div id="policy-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this)closePolicyPopup()">
+    <div class="bg-white rounded-2xl w-full max-w-sm p-5 max-h-[80vh] flex flex-col">
+      <div class="flex items-center justify-between">
+        <p class="text-[11px] font-semibold uppercase tracking-widest text-brand-slate">Policies</p>
+        <button type="button" aria-label="Close policy" onclick="closePolicyPopup()" class="text-lg leading-none px-2">&#10005;</button>
+      </div>
+      <div id="policy-modal-body" class="mt-2 overflow-y-auto text-sm leading-relaxed"></div>
+    </div>
+  </div>
+
   <div id="contact-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this)closeContactPopup()">
     <div class="bg-white rounded-2xl w-full max-w-sm p-5">
       <div class="flex items-center justify-between">
@@ -2318,6 +2328,8 @@
 
   <script>
     // Side menu drawer
+    function openPolicyPopup(id){var a=document.getElementById(id);var inner=a?a.querySelector('.nb-page-inner'):null;document.getElementById('policy-modal-body').innerHTML=inner?inner.innerHTML:'';document.getElementById('policy-modal').classList.remove('hidden');}
+    function closePolicyPopup(){document.getElementById('policy-modal').classList.add('hidden');}
     function openContactPopup(){document.getElementById('contact-modal').classList.remove('hidden');}
     function closeContactPopup(){document.getElementById('contact-modal').classList.add('hidden');}
     function openSideMenu() {

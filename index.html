@@ -1328,10 +1328,27 @@
         date: new Date().toLocaleString('en-IN')
       };
       await saveCheckoutAddress(pendingOrder.customer);
-      closeCheckoutModal();
       if (method === 'COD') {
+        // Server order inbox: only confirm after the server saves the order.
+        try {
+          const res = await fetch(STORE_WORKER_URL + '/orders', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ customer: pendingOrder.customer, items: pendingOrder.items.map(i => ({ id: i.id, qty: i.qty })) })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data.order) throw new Error(data.error || 'Order could not be placed. Please try again.');
+          pendingOrder.id = data.order.id;
+          pendingOrder.total = data.order.total;
+          pendingOrder.items = data.order.items;
+        } catch (err) {
+          showToast(err.message || 'Order could not be placed. Please try again.');
+          return;
+        }
+        closeCheckoutModal();
         finalizeOrder('COD Confirmed');
       } else {
+        closeCheckoutModal();
         openPgModal(pendingOrder);
       }
     }
@@ -1998,21 +2015,29 @@
       `).join('');
     }
 
-    function renderOrdersList() {
+    async function renderOrdersList() {
       const container = document.getElementById('admin-orders-list');
-      if (orders.length === 0) {
+      container.innerHTML = `<p class="text-xs text-brand-slate">Loading orders…</p>`;
+      let serverOrders = null;
+      try {
+        const data = await adminApi('/admin/orders');
+        serverOrders = data.orders || [];
+      } catch (err) { serverOrders = null; }
+      const list = serverOrders !== null ? serverOrders : orders;
+      if (!list.length) {
         container.innerHTML = `<p class="text-xs text-brand-slate">No orders received yet.</p>`;
         return;
       }
-      container.innerHTML = orders.map(o => `
+      container.innerHTML = list.map(o => `
         <div class="p-4 rounded-2xl border border-brand-border bg-brand-mist space-y-1.5 text-xs">
           <div class="flex justify-between font-semibold text-brand-black">
-            <span>${o.id} — ${o.customer.name}</span>
+            <span>${escapeHtml(o.id)} — ${escapeHtml(o.customer.name)}</span>
             <span>₹${Number(o.total).toLocaleString('en-IN')}</span>
           </div>
-          <div class="text-brand-slate">${o.customer.phone} • ${o.customer.email}</div>
-          <div class="text-brand-slate">${o.customer.address}, ${o.customer.state} - ${o.customer.pincode}</div>
-          <div class="text-emerald-700 font-medium">${o.status} • ${o.date}</div>
+          <div class="text-brand-slate">${escapeHtml(o.customer.phone)} • ${escapeHtml(o.customer.email)}</div>
+          <div class="text-brand-slate">${escapeHtml(o.customer.address)}${o.customer.city ? ', ' + escapeHtml(o.customer.city) : ''}, ${escapeHtml(o.customer.state)} - ${escapeHtml(o.customer.pincode)}</div>
+          <div class="text-brand-slate">${(o.items || []).map(i => escapeHtml(i.name) + ' × ' + Number(i.qty)).join(', ')}</div>
+          <div class="text-emerald-700 font-medium">${escapeHtml(o.status)} • ${escapeHtml(o.created_at ? new Date(o.created_at).toLocaleString('en-IN') : (o.date || ''))}</div>
         </div>
       `).join('');
     }

@@ -834,10 +834,8 @@
   <!-- ANIMATED FLOATING BASKET (shows when cart qty >= 1) -->
   <nav id="bottom-nav" aria-label="Bottom navigation">
     <button type="button" onclick="bottomHome()"><span class="bn-icon" aria-hidden="true">&#8962;</span>HOME</button>
-    <button type="button" onclick="bottomSearch()"><span class="bn-icon" aria-hidden="true">&#128269;</span>SEARCH</button>
     <button type="button" onclick="bottomWishlist()"><span class="bn-icon" aria-hidden="true">&#9825;</span>WISHLIST<span id="wishlist-count">0</span></button>
     <button type="button" onclick="openCustomerModal()"><span class="bn-icon" aria-hidden="true">&#128100;</span>ACCOUNT</button>
-    <button type="button" onclick="openSideMenu()"><span class="bn-icon" aria-hidden="true">&#9776;</span>CATEGORIES</button>
   </nav>
 
   <button id="floating-basket" type="button" onclick="openCartModal()" aria-label="View cart">
@@ -908,7 +906,6 @@
     function updateWishlistCount(){ const el=document.getElementById('wishlist-count'); if(!el) return; el.textContent=wishlist.length; el.style.display=wishlist.length?'flex':'none'; }
     function toggleWishlist(id){ const i=wishlist.indexOf(id); if(i>=0) wishlist.splice(i,1); else wishlist.push(id); saveWishlist(); renderProducts(); }
     function bottomHome(){ productCategoryFilter=''; productSearchQuery=''; const inp=document.getElementById('product-search'); if(inp) inp.value=''; renderProducts(); window.scrollTo({top:0,behavior:'smooth'}); }
-    function bottomSearch(){ const inp=document.getElementById('product-search'); if(inp){ inp.scrollIntoView({behavior:'smooth',block:'center'}); setTimeout(()=>inp.focus(),350); } }
     function bottomWishlist(){ productCategoryFilter='__wishlist'; productSearchQuery=''; const inp=document.getElementById('product-search'); if(inp) inp.value=''; renderProducts(); const sec=document.getElementById('products'); if(sec) sec.scrollIntoView({behavior:'smooth'}); }
     let legacyLocalProducts = [];
     let companyData = { ...DEFAULT_COMPANY_DATA };

@@ -1252,27 +1252,63 @@
       return Math.min(99, Math.max(1, parseInt(qty, 10) || 1));
     }
 
-    function addToCart(productId, qty) {
+    function addToCart(productId, qty, variant) {
       const prod = products.find(p => p.id === productId);
       if (!prod) return;
       const addQty = clampQty(qty === undefined ? 1 : qty);
-      const existing = cart.find(i => i.id === productId);
+      const cartName = prod.name + (variant ? ' (Size ' + variant + ')' : '');
+      const existing = cart.find(i => i.id === productId && i.name === cartName);
       if (existing) existing.qty = clampQty((parseInt(existing.qty, 10) || 0) + addQty);
-      else cart.push({ id: prod.id, name: prod.name, price: Number(prod.price), qty: addQty });
+      else cart.push({ id: prod.id, name: cartName, price: Number(prod.price), qty: addQty });
       localStorage.setItem(STORAGE_KEYS.CART, JSON.stringify(cart));
       updateCartBadge();
       renderProducts();
       // no-add-toast: floating basket bounce is the feedback (deploy)
     }
 
-    function buyNow(productId, qty) {
+    function buyNow(productId, qty, variant) {
       const prod = products.find(p => p.id === productId);
       if (!prod) return;
-      cart = [{ id: prod.id, name: prod.name, price: Number(prod.price), qty: clampQty(qty === undefined ? 1 : qty) }];
+      cart = [{ id: prod.id, name: prod.name + (variant ? ' (Size ' + variant + ')' : ''), price: Number(prod.price), qty: clampQty(qty === undefined ? 1 : qty) }];
       localStorage.setItem(STORAGE_KEYS.CART, JSON.stringify(cart));
       updateCartBadge();
       renderProducts();
       openCheckoutFromCart();
+    }
+
+    let selectedSize = 'M';
+    function selectSize(size, btn) {
+      selectedSize = size;
+      document.querySelectorAll('.size-btn').forEach(b => {
+        const active = b.getAttribute('data-size') === size;
+        b.className = 'size-btn px-4 py-2 rounded-xl border text-sm font-semibold transition-colors ' + (active ? 'bg-brand-black text-white border-brand-black' : 'bg-white text-brand-black border-brand-border hover:bg-brand-mist');
+      });
+    }
+    function variantHtml(prod) {
+      const name = prod.name || '';
+      if (/SSD/i.test(name)) {
+        const base = name.replace(/\s*\d+TB\s*/i, ' ').trim();
+        const sibs = products.filter(x => /SSD/i.test(x.name) && x.name.replace(/\s*\d+TB\s*/i, ' ').trim() === base);
+        if (sibs.length > 1) return '<div class="mt-4"><div class="text-sm font-semibold text-brand-black mb-2">Select Capacity</div><div class="flex flex-wrap gap-2">' + sibs.map(x => {
+          const cap = (x.name.match(/(\d+TB)/i) || [])[1] || x.name;
+          const active = x.id === prod.id;
+          return '<button type="button" onclick="openProduct(\'' + x.id + '\')" class="px-4 py-2 rounded-xl border text-sm font-semibold transition-colors ' + (active ? 'bg-brand-black text-white border-brand-black' : 'bg-white text-brand-black border-brand-border hover:bg-brand-mist') + '">' + cap + ' · ₹' + Number(x.price).toLocaleString('en-IN') + '</button>';
+        }).join('') + '</div></div>';
+      }
+      if (/Graphics Card/i.test(name)) {
+        const sibs = products.filter(x => /Graphics Card/i.test(x.name));
+        if (sibs.length > 1) return '<div class="mt-4"><div class="text-sm font-semibold text-brand-black mb-2">Select Model</div><div class="flex flex-wrap gap-2">' + sibs.map(x => {
+          const label = x.name.replace(/\s*Graphics Card\s*/i, '').replace(/^(NVIDIA GeForce|AMD Radeon)\s*/i, '');
+          const active = x.id === prod.id;
+          return '<button type="button" onclick="openProduct(\'' + x.id + '\')" class="px-3 py-2 rounded-xl border text-xs font-semibold transition-colors ' + (active ? 'bg-brand-black text-white border-brand-black' : 'bg-white text-brand-black border-brand-border hover:bg-brand-mist') + '">' + escapeHtml(label) + '</button>';
+        }).join('') + '</div></div>';
+      }
+      if (/t-shirt|hoodie/i.test(prod.category || '')) {
+        return '<div class="mt-4"><div class="text-sm font-semibold text-brand-black mb-2">Select Size</div><div class="flex flex-wrap gap-2">' + ['S','M','L','XL'].map(sz =>
+          '<button type="button" data-size="' + sz + '" onclick="selectSize(\'' + sz + '\', this)" class="size-btn px-4 py-2 rounded-xl border text-sm font-semibold transition-colors ' + (sz === selectedSize ? 'bg-brand-black text-white border-brand-black' : 'bg-white text-brand-black border-brand-border hover:bg-brand-mist') + '">' + sz + '</button>'
+        ).join('') + '</div></div>';
+      }
+      return '';
     }
 
     function openProduct(productId) {
@@ -1290,6 +1326,7 @@
           <h3 class="font-serif text-2xl font-semibold text-brand-black mt-1">${escapeHtml(prod.name)}</h3>
           <div class="text-xl font-bold text-brand-black mt-2">₹${Number(prod.price).toLocaleString('en-IN')}</div>
           ${prod.description ? `<p class="text-sm text-brand-slate mt-3 leading-relaxed">${escapeHtml(prod.description)}</p>` : ''}
+          ${variantHtml(prod)}
           <div class="flex items-center justify-between mt-5">
             <span class="text-sm font-semibold text-brand-black">Quantity</span>
             <div class="flex items-center gap-2">
@@ -1303,8 +1340,8 @@
             <span id="product-qty-total" class="font-bold text-brand-black">₹${Number(prod.price).toLocaleString('en-IN')}</span>
           </div>
           <div class="grid grid-cols-2 gap-2 mt-4">
-            <button onclick="addToCart('${prod.id}', productModalQty)" class="py-3 rounded-xl border border-brand-border text-sm font-semibold text-brand-black hover:bg-brand-mist transition-colors">Add to Cart</button>
-            <button onclick="closeProductModal(); buyNow('${prod.id}', productModalQty)" class="py-3 rounded-xl bg-brand-black text-white text-sm font-semibold hover:bg-neutral-800 transition-colors">Buy Now</button>
+            <button onclick="addToCart('${prod.id}', productModalQty, /t-shirt|hoodie/i.test('${prod.category || ''}') ? selectedSize : '')" class="py-3 rounded-xl border border-brand-border text-sm font-semibold text-brand-black hover:bg-brand-mist transition-colors">Add to Cart</button>
+            <button onclick="closeProductModal(); buyNow('${prod.id}', productModalQty, /t-shirt|hoodie/i.test('${prod.category || ''}') ? selectedSize : '')" class="py-3 rounded-xl bg-brand-black text-white text-sm font-semibold hover:bg-neutral-800 transition-colors">Buy Now</button>
           </div>
           <div class="mt-4 border-t border-brand-border pt-3">
             <div class="text-[11px] font-semibold uppercase tracking-widest text-brand-slate">Payment options</div>
@@ -1451,7 +1488,7 @@
           const res = await fetch(STORE_WORKER_URL + '/orders', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ customer: pendingOrder.customer, items: pendingOrder.items.map(i => ({ id: i.id, qty: i.qty })) })
+            body: JSON.stringify({ customer: pendingOrder.customer, items: pendingOrder.items.map(i => ({ id: i.id, qty: i.qty, variant: ((i.name || '').match(/\(Size (S|M|L|XL)\)/) || [])[1] || '' })) })
           });
           const data = await res.json().catch(() => ({}));
           if (!res.ok || !data.order) throw new Error(data.error || 'Order could not be placed. Please try again.');
@@ -1651,7 +1688,7 @@
         const res = await fetch(PAYU_WORKER_URL + '/create-payment', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ customer: pendingOrder.customer, items: pendingOrder.items.map(i => ({ id: i.id, qty: i.qty })) })
+          body: JSON.stringify({ customer: pendingOrder.customer, items: pendingOrder.items.map(i => ({ id: i.id, qty: i.qty, variant: ((i.name || '').match(/\(Size (S|M|L|XL)\)/) || [])[1] || '' })) })
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !data.fields || !data.action) throw new Error(data.error || 'Could not create PayU session. Please try again.');

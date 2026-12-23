@@ -441,6 +441,19 @@
             Use a different email / resend code
           </button>
         </form>
+        <div id="totp-admin-login" class="mt-5">
+          <div class="flex items-center gap-3 text-[11px] font-medium text-brand-slate">
+            <span class="flex-1 border-t border-brand-border"></span>Admin — Authenticator code<span class="flex-1 border-t border-brand-border"></span>
+          </div>
+          <form id="totp-admin-form" onsubmit="handleTotpAdminLogin(event)" class="mt-3 space-y-3">
+            <input id="totp-login-code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="123456" aria-label="Authenticator code" class="w-full px-3.5 py-2.5 rounded-xl border border-brand-border text-center text-lg font-bold tracking-[0.4em] focus:outline-none focus:border-brand-black" />
+            <button id="totp-login-btn" type="submit" class="w-full py-3 rounded-xl bg-brand-black text-white text-sm font-semibold hover:bg-neutral-800 transition-colors disabled:opacity-50">
+              Log in as Admin
+            </button>
+          </form>
+          <p id="totp-login-status" class="hidden mt-3 text-xs font-medium text-center"></p>
+          <p class="mt-2 text-[11px] text-center text-brand-slate">Email-code login above remains available as recovery.</p>
+        </div>
         <p id="customer-login-status" class="hidden mt-4 text-xs font-medium text-center"></p>
       </div>
       <div id="customer-profile-view" class="hidden p-6 space-y-4">
@@ -816,12 +829,53 @@
           <div class="space-y-4 max-w-xl">
             <div>
               <h4 class="text-base font-semibold text-brand-black">Admin Login Security</h4>
-              <p class="text-xs text-brand-slate mt-0.5">There is no admin password. Admin access is tied to one email address and verified on the server every time you publish a product.</p>
+              <p class="text-xs text-brand-slate mt-0.5">There is no admin password. Admin access is tied to one email address and verified on the server every time you publish a product. You can also set up an Authenticator app code below for faster admin sign-in.</p>
             </div>
             <div class="p-4 rounded-2xl bg-brand-mist border border-brand-border text-xs space-y-2">
               <p><span class="font-semibold text-brand-black">Signed in as:</span> <span id="sec-admin-email">—</span></p>
-              <p class="text-brand-slate">To sign in: tap <strong>Login</strong>, enter your admin email, and enter the 6-digit code sent to that email. Customers signing in with any other email get a normal account only.</p>
+              <p class="text-brand-slate">To sign in: tap <strong>Login</strong> and either enter the 6-digit code from your Authenticator app, or enter your admin email and the 6-digit code sent to that email. Customers signing in with any other email get a normal account only.</p>
               <p class="text-brand-slate">Keep that email account secure — anyone who can read its login codes can open this portal. Use Logout here when you finish on a shared device.</p>
+            </div>
+            <div class="p-4 rounded-2xl border border-brand-border text-xs space-y-3">
+              <div class="flex items-center justify-between gap-3">
+                <h5 class="text-sm font-semibold text-brand-black">Authenticator app</h5>
+                <span id="totp-enrolled-badge" class="px-2 py-0.5 rounded-full bg-brand-mist border border-brand-border text-[10px] font-semibold text-brand-slate">Checking…</span>
+              </div>
+              <p id="totp-status-text" class="text-brand-slate">Checking Authenticator status…</p>
+              <button id="totp-setup-btn" type="button" onclick="startTotpSetup()" class="px-4 py-2.5 rounded-xl bg-brand-black text-white text-xs font-semibold hover:bg-neutral-800 transition-colors disabled:opacity-50">
+                Set up Authenticator
+              </button>
+              <div id="totp-setup-panel" class="hidden space-y-3">
+                <p class="text-brand-slate">Scan this QR code with Google Authenticator (tap <strong>+</strong>, then <strong>Scan a QR code</strong>), or enter the setup key manually. Then enter the 6-digit code the app shows and confirm.</p>
+                <canvas id="totp-qr-canvas" width="424" height="424" class="block mx-auto bg-white border border-brand-border rounded-2xl" style="width:220px;height:220px;image-rendering:pixelated" aria-label="Authenticator setup QR code"></canvas>
+                <div>
+                  <div class="font-semibold text-brand-black mb-1">Manual setup key</div>
+                  <div class="flex items-center gap-2">
+                    <code id="totp-manual-key" class="flex-1 px-3 py-2 rounded-xl bg-brand-mist border border-brand-border text-[11px] font-semibold tracking-wider break-all"></code>
+                    <button id="totp-copy-btn" type="button" onclick="copyTotpSecret()" class="px-3 py-2 rounded-xl border border-brand-border text-[11px] font-semibold text-brand-black hover:bg-brand-mist">Copy</button>
+                  </div>
+                  <p id="totp-copy-status" class="hidden mt-1 text-[11px] font-medium"></p>
+                </div>
+                <p class="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 font-medium">Save this key offline in a safe place. Never share it or screenshot it — anyone with this key can generate your admin codes.</p>
+                <div id="totp-current-code-wrap" class="hidden">
+                  <label class="block font-medium text-neutral-700 mb-1">Current Authenticator code *</label>
+                  <input id="totp-current-code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="123456" class="w-full px-3.5 py-2.5 rounded-xl border border-brand-border text-center text-lg font-bold tracking-[0.4em] focus:outline-none focus:border-brand-black" />
+                  <p class="mt-1 text-brand-slate">Resetting replaces your old Authenticator entry, so enter a code from the current entry first.</p>
+                </div>
+                <div>
+                  <label class="block font-medium text-neutral-700 mb-1">Code from the new Authenticator entry *</label>
+                  <input id="totp-setup-code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="123456" class="w-full px-3.5 py-2.5 rounded-xl border border-brand-border text-center text-lg font-bold tracking-[0.4em] focus:outline-none focus:border-brand-black" />
+                </div>
+                <p id="totp-setup-status" class="hidden text-xs font-medium text-center"></p>
+                <div class="flex gap-2">
+                  <button id="totp-confirm-btn" type="button" onclick="confirmTotpSetup()" class="flex-1 py-3 rounded-xl bg-brand-black text-white text-sm font-semibold hover:bg-neutral-800 transition-colors disabled:opacity-50">
+                    Confirm setup
+                  </button>
+                  <button id="totp-cancel-btn" type="button" onclick="cancelTotpSetup()" class="px-4 py-3 rounded-xl border border-brand-border text-sm font-semibold text-brand-black hover:bg-brand-mist">
+                    Cancel
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -1653,6 +1707,9 @@
 
     function closeCustomerModal() {
       document.getElementById('customer-modal').classList.add('hidden');
+      const totpInput = document.getElementById('totp-login-code');
+      if (totpInput) totpInput.value = '';
+      setTotpLoginStatus('');
     }
 
     function setCustomerStatus(message, isError) {
@@ -1675,12 +1732,545 @@
         headers: { 'Content-Type': 'application/json', ...(options.headers || {}) }
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.message || 'Something went wrong. Please try again.');
+      if (!res.ok) {
+        const err = new Error(data.message || 'Something went wrong. Please try again.');
+        err.status = res.status;
+        throw err;
+      }
       return data;
     }
 
     function authHeaders() {
       return customerUser?.token ? { Authorization: `Bearer ${customerUser.token}` } : {};
+    }
+
+    /* ---- Authenticator (TOTP) helpers ---- */
+    // Base32 (RFC 4648, no padding): 20 random bytes -> 32 characters,
+    // which Google Authenticator accepts as a manual entry key.
+    function base32Encode(bytes) {
+      const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+      let out = '';
+      let buffer = 0;
+      let bits = 0;
+      for (const byte of bytes) {
+        buffer = (buffer << 8) | byte;
+        bits += 8;
+        while (bits >= 5) {
+          bits -= 5;
+          out += alphabet[(buffer >>> bits) & 31];
+        }
+      }
+      if (bits > 0) out += alphabet[(buffer << (5 - bits)) & 31];
+      return out;
+    }
+
+    /* Local QR encoder: byte mode, error-correction level M, versions 1-10.
+       Written for this site so the Authenticator secret is never sent to an
+       external QR service or loaded from a CDN. Returns a square matrix of
+       booleans (true = dark module), without the quiet zone. */
+    const TOTP_QR_TABLE = [
+      // [data codewords, EC codewords per block, [[blocks, data per block]...], alignment centres]
+      [16, 10, [[1, 16]], []],
+      [28, 16, [[1, 28]], [6, 18]],
+      [44, 26, [[1, 44]], [6, 22]],
+      [64, 18, [[2, 32]], [6, 26]],
+      [86, 24, [[2, 43]], [6, 30]],
+      [108, 16, [[4, 27]], [6, 34]],
+      [124, 18, [[4, 31]], [6, 22, 38]],
+      [154, 22, [[2, 38], [2, 39]], [6, 24, 42]],
+      [182, 22, [[3, 36], [2, 37]], [6, 26, 46]],
+      [216, 26, [[4, 43], [1, 44]], [6, 28, 50]]
+    ];
+
+    function totpQrGfMultiply(x, y) {
+      let z = 0;
+      for (let i = 7; i >= 0; i--) {
+        z = (z << 1) ^ ((z >>> 7) * 0x11D);
+        if (((y >>> i) & 1) !== 0) z ^= x;
+      }
+      return z;
+    }
+
+    function totpQrRsDivisor(degree) {
+      const result = new Array(degree - 1).fill(0).concat([1]);
+      let root = 1;
+      for (let i = 0; i < degree; i++) {
+        for (let j = 0; j < result.length; j++) {
+          result[j] = totpQrGfMultiply(result[j], root);
+          if (j + 1 < result.length) result[j] ^= result[j + 1];
+        }
+        root = totpQrGfMultiply(root, 0x02);
+      }
+      return result;
+    }
+
+    function totpQrRsRemainder(data, divisor) {
+      const result = new Array(divisor.length).fill(0);
+      for (const byte of data) {
+        const factor = byte ^ result.shift();
+        result.push(0);
+        divisor.forEach((coef, i) => { result[i] ^= totpQrGfMultiply(coef, factor); });
+      }
+      return result;
+    }
+
+    function totpQrDrawFormatBits(modules, mask, isFunction) {
+      const size = modules.length;
+      // Level M indicator bits are 00, so the 5 data bits are just the mask.
+      let rem = mask;
+      for (let i = 0; i < 10; i++) rem = (rem << 1) ^ ((rem >>> 9) * 0x537);
+      const bits = ((mask << 10) | rem) ^ 0x5412;
+      const firstCopy = [[8, 0], [8, 1], [8, 2], [8, 3], [8, 4], [8, 5], [8, 7], [8, 8],
+        [7, 8], [5, 8], [4, 8], [3, 8], [2, 8], [1, 8], [0, 8]];
+      for (let i = 0; i < 15; i++) {
+        const dark = ((bits >>> i) & 1) !== 0;
+        modules[firstCopy[i][1]][firstCopy[i][0]] = dark;
+        if (isFunction) isFunction[firstCopy[i][1]][firstCopy[i][0]] = true;
+        if (i < 8) {
+          modules[8][size - 1 - i] = dark;
+          if (isFunction) isFunction[8][size - 1 - i] = true;
+        } else {
+          modules[size - 15 + i][8] = dark;
+          if (isFunction) isFunction[size - 15 + i][8] = true;
+        }
+      }
+      modules[size - 8][8] = true; // always-dark module
+      if (isFunction) isFunction[size - 8][8] = true;
+    }
+
+    function totpQrMaskBit(mask, x, y) {
+      switch (mask) {
+        case 0: return (x + y) % 2 === 0;
+        case 1: return y % 2 === 0;
+        case 2: return x % 3 === 0;
+        case 3: return (x + y) % 3 === 0;
+        case 4: return (Math.floor(y / 2) + Math.floor(x / 3)) % 2 === 0;
+        case 5: return (x * y) % 2 + (x * y) % 3 === 0;
+        case 6: return ((x * y) % 2 + (x * y) % 3) % 2 === 0;
+        default: return ((x + y) % 2 + (x * y) % 3) % 2 === 0;
+      }
+    }
+
+    function totpQrPenalty(modules) {
+      const size = modules.length;
+      let result = 0;
+      const lines = [];
+      for (let y = 0; y < size; y++) lines.push(modules[y]);
+      for (let x = 0; x < size; x++) lines.push(modules.map(row => row[x]));
+      for (const line of lines) {
+        let runColor = line[0];
+        let runLength = 1;
+        for (let i = 1; i <= size; i++) {
+          if (i < size && line[i] === runColor) { runLength++; continue; }
+          if (runLength >= 5) result += 3 + (runLength - 5);
+          if (i < size) { runColor = line[i]; runLength = 1; }
+        }
+        for (let i = 0; i + 11 <= size; i++) {
+          const window = line.slice(i, i + 11).map(v => v ? '1' : '0').join('');
+          if (window === '10111010000' || window === '00001011101') result += 40;
+        }
+      }
+      for (let y = 0; y + 1 < size; y++) {
+        for (let x = 0; x + 1 < size; x++) {
+          const c = modules[y][x];
+          if (c === modules[y][x + 1] && c === modules[y + 1][x] && c === modules[y + 1][x + 1]) result += 3;
+        }
+      }
+      let dark = 0;
+      for (const row of modules) for (const cell of row) if (cell) dark++;
+      const total = size * size;
+      const k = Math.ceil(Math.abs(dark * 20 - total * 10) / total) - 1;
+      if (k > 0) result += k * 10;
+      return result;
+    }
+
+    function totpQrEncode(text) {
+      const bytes = Array.from(new TextEncoder().encode(text));
+      let version = 0;
+      let table = null;
+      for (let v = 1; v <= 10; v++) {
+        const capacityBits = TOTP_QR_TABLE[v - 1][0] * 8;
+        if (4 + (v < 10 ? 8 : 16) + bytes.length * 8 <= capacityBits) {
+          version = v;
+          table = TOTP_QR_TABLE[v - 1];
+          break;
+        }
+      }
+      if (!table) throw new Error('Text is too long for this QR encoder.');
+      const dataCapacity = table[0];
+      const bits = [];
+      const appendBits = (value, length) => {
+        for (let i = length - 1; i >= 0; i--) bits.push((value >>> i) & 1);
+      };
+      appendBits(0x4, 4); // byte mode
+      appendBits(bytes.length, version < 10 ? 8 : 16);
+      bytes.forEach(byte => appendBits(byte, 8));
+      appendBits(0, Math.min(4, dataCapacity * 8 - bits.length)); // terminator
+      while (bits.length % 8 !== 0) bits.push(0);
+      for (let pad = 0xEC; bits.length < dataCapacity * 8; pad ^= 0xEC ^ 0x11) appendBits(pad, 8);
+      const dataCodewords = [];
+      for (let i = 0; i < bits.length; i += 8) {
+        let byte = 0;
+        for (let j = 0; j < 8; j++) byte = (byte << 1) | bits[i + j];
+        dataCodewords.push(byte);
+      }
+      // Split into blocks, add Reed-Solomon EC, then interleave.
+      const divisor = totpQrRsDivisor(table[1]);
+      const blocks = [];
+      let offset = 0;
+      for (const [count, perBlock] of table[2]) {
+        for (let i = 0; i < count; i++) {
+          const data = dataCodewords.slice(offset, offset + perBlock);
+          offset += perBlock;
+          blocks.push({ data, ec: totpQrRsRemainder(data, divisor) });
+        }
+      }
+      const finalBits = [];
+      const pushCodeword = byte => { for (let i = 7; i >= 0; i--) finalBits.push((byte >>> i) & 1); };
+      const maxData = Math.max(...blocks.map(block => block.data.length));
+      for (let i = 0; i < maxData; i++) {
+        for (const block of blocks) if (i < block.data.length) pushCodeword(block.data[i]);
+      }
+      for (let i = 0; i < table[1]; i++) {
+        for (const block of blocks) pushCodeword(block.ec[i]);
+      }
+
+      const size = version * 4 + 17;
+      const modules = Array.from({ length: size }, () => new Array(size).fill(false));
+      const isFunction = Array.from({ length: size }, () => new Array(size).fill(false));
+      const setFunction = (x, y, dark) => {
+        if (x >= 0 && x < size && y >= 0 && y < size) {
+          modules[y][x] = dark;
+          isFunction[y][x] = true;
+        }
+      };
+      for (let i = 0; i < size; i++) {
+        setFunction(6, i, i % 2 === 0);
+        setFunction(i, 6, i % 2 === 0);
+      }
+      const drawFinder = (cx, cy) => {
+        for (let dy = -4; dy <= 4; dy++) {
+          for (let dx = -4; dx <= 4; dx++) {
+            const dist = Math.max(Math.abs(dx), Math.abs(dy));
+            setFunction(cx + dx, cy + dy, dist !== 2 && dist !== 4);
+          }
+        }
+      };
+      drawFinder(3, 3);
+      drawFinder(size - 4, 3);
+      drawFinder(3, size - 4);
+      const centres = table[3];
+      for (const cy of centres) {
+        for (const cx of centres) {
+          const first = centres[0];
+          const last = centres[centres.length - 1];
+          if ((cx === first && cy === first) || (cx === last && cy === first) ||
+              (cx === first && cy === last)) continue;
+          for (let dy = -2; dy <= 2; dy++) {
+            for (let dx = -2; dx <= 2; dx++) {
+              setFunction(cx + dx, cy + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+            }
+          }
+        }
+      }
+      if (version >= 7) {
+        let rem = version;
+        for (let i = 0; i < 12; i++) rem = (rem << 1) ^ ((rem >>> 11) * 0x1F25);
+        const versionBits = (version << 12) | rem;
+        for (let k = 0; k < 18; k++) {
+          const dark = ((versionBits >>> k) & 1) !== 0;
+          setFunction(Math.floor(k / 3), size - 11 + (k % 3), dark);
+          setFunction(size - 11 + (k % 3), Math.floor(k / 3), dark);
+        }
+      }
+      totpQrDrawFormatBits(modules, 0, isFunction); // reserve format modules (mask 0 for now)
+      // Place data bits in the two-column zigzag from the bottom right;
+      // leftover modules are remainder bits (light before masking).
+      let bitIndex = 0;
+      for (let right = size - 1; right >= 1; right -= 2) {
+        if (right === 6) right = 5;
+        const upward = ((right + 1) & 2) === 0;
+        for (let vert = 0; vert < size; vert++) {
+          for (let j = 0; j < 2; j++) {
+            const x = right - j;
+            const y = upward ? size - 1 - vert : vert;
+            if (!isFunction[y][x]) {
+              modules[y][x] = bitIndex < finalBits.length && finalBits[bitIndex] === 1;
+              bitIndex++;
+            }
+          }
+        }
+      }
+      // Try every mask and keep the lowest-penalty symbol.
+      let best = null;
+      let bestPenalty = Infinity;
+      for (let mask = 0; mask < 8; mask++) {
+        const candidate = modules.map(row => row.slice());
+        for (let y = 0; y < size; y++) {
+          for (let x = 0; x < size; x++) {
+            if (!isFunction[y][x] && totpQrMaskBit(mask, x, y)) candidate[y][x] = !candidate[y][x];
+          }
+        }
+        totpQrDrawFormatBits(candidate, mask);
+        const penalty = totpQrPenalty(candidate);
+        if (penalty < bestPenalty) { bestPenalty = penalty; best = candidate; }
+      }
+      return { version, size, modules: best };
+    }
+    /* ---- end Authenticator helpers ---- */
+
+    /* ---- Admin Authenticator (TOTP) login + setup ---- */
+    // The pending setup secret lives only in this variable and the setup
+    // panel while setup is open. It is never logged or stored.
+    let totpEnrolled = null; // null = not checked yet
+    let totpPendingSecret = null;
+    let totpStatusLoading = false;
+
+    function setTotpLoginStatus(message, isError) {
+      const el = document.getElementById('totp-login-status');
+      if (!el) return;
+      if (!message) { el.classList.add('hidden'); el.textContent = ''; return; }
+      el.textContent = message;
+      el.className = `mt-3 text-xs font-medium text-center ${isError ? 'text-red-600' : 'text-emerald-600'}`;
+    }
+
+    async function handleTotpAdminLogin(e) {
+      e.preventDefault();
+      const input = document.getElementById('totp-login-code');
+      const btn = document.getElementById('totp-login-btn');
+      const code = input.value.trim();
+      if (!/^[0-9]{6}$/.test(code)) {
+        setTotpLoginStatus('Enter the 6-digit code from your Authenticator app.', true);
+        input.focus();
+        return;
+      }
+      btn.disabled = true;
+      setTotpLoginStatus('Verifying Authenticator code…');
+      try {
+        const data = await authRequest('/auth/totp-login', {
+          method: 'POST',
+          body: JSON.stringify({ code })
+        });
+        if (!data.token || !data.customer?.email) {
+          throw new Error('Admin sign-in did not complete. Please try again.');
+        }
+        customerUser = {
+          email: data.customer.email,
+          is_admin: data.customer.is_admin === true || data.admin === true,
+          token: data.token,
+          expires_at: data.expires_at
+        };
+        localStorage.setItem(STORAGE_KEYS.CUSTOMER_SESSION, JSON.stringify(customerUser));
+        localStorage.removeItem(STORAGE_KEYS.CUSTOMER);
+        input.value = '';
+        setTotpLoginStatus('');
+        setCustomerStatus('');
+        isAdminLoggedIn = customerUser.is_admin;
+        updateCustomerView();
+        await fetchSavedAddresses();
+        closeCustomerModal();
+        if (customerUser.is_admin) {
+          openAdminModal();
+          showToast('Welcome, Admin! Signed in with Authenticator.');
+        }
+      } catch (err) {
+        input.value = '';
+        if (err.status === 409) {
+          setTotpLoginStatus(`${err.message} Sign in with your admin email above, then open Admin Portal > Security to set it up.`, true);
+        } else {
+          setTotpLoginStatus(err.message, true);
+        }
+        input.focus();
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function setTotpSetupStatus(message, isError) {
+      const el = document.getElementById('totp-setup-status');
+      if (!el) return;
+      if (!message) { el.classList.add('hidden'); el.textContent = ''; return; }
+      el.textContent = message;
+      el.className = `text-xs font-medium text-center ${isError ? 'text-red-600' : 'text-emerald-600'}`;
+    }
+
+    function renderTotpStatus() {
+      const badge = document.getElementById('totp-enrolled-badge');
+      const text = document.getElementById('totp-status-text');
+      const btn = document.getElementById('totp-setup-btn');
+      if (!badge || !text || !btn) return;
+      if (totpEnrolled === true) {
+        badge.textContent = 'Set up ✓';
+        badge.className = 'px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[10px] font-semibold text-emerald-700';
+        text.textContent = 'Authenticator is set up. On the Login screen, enter the 6-digit code from the app under "Admin — Authenticator code". Email-code login remains available as recovery.';
+        btn.textContent = 'Reset Authenticator';
+      } else if (totpEnrolled === false) {
+        badge.textContent = 'Not set up';
+        badge.className = 'px-2 py-0.5 rounded-full bg-brand-mist border border-brand-border text-[10px] font-semibold text-brand-slate';
+        text.textContent = 'Not set up yet. Set it up once here, then you can log in as Admin with the 6-digit code from Google Authenticator. Email-code login remains available as recovery.';
+        btn.textContent = 'Set up Authenticator';
+      } else {
+        badge.textContent = 'Checking…';
+        badge.className = 'px-2 py-0.5 rounded-full bg-brand-mist border border-brand-border text-[10px] font-semibold text-brand-slate';
+        text.textContent = 'Checking Authenticator status…';
+        btn.textContent = 'Set up Authenticator';
+      }
+    }
+
+    async function refreshTotpStatus() {
+      if (!isAdminLoggedIn || !customerUser?.token || totpStatusLoading) return totpEnrolled;
+      totpStatusLoading = true;
+      if (totpEnrolled === null) renderTotpStatus();
+      let failed = false;
+      try {
+        const data = await authRequest('/auth/totp-status', { headers: authHeaders() });
+        totpEnrolled = data.enrolled === true;
+      } catch (err) {
+        failed = true;
+        if (totpEnrolled === null) {
+          const badge = document.getElementById('totp-enrolled-badge');
+          const text = document.getElementById('totp-status-text');
+          if (badge) badge.textContent = 'Unknown';
+          if (text) text.textContent = `Could not check Authenticator status: ${err.message}`;
+        }
+      } finally {
+        totpStatusLoading = false;
+      }
+      if (!failed) renderTotpStatus();
+      return totpEnrolled;
+    }
+
+    function drawTotpQr(uri) {
+      const qr = totpQrEncode(uri);
+      const canvas = document.getElementById('totp-qr-canvas');
+      const scale = 8;
+      const quiet = 4;
+      canvas.width = (qr.size + quiet * 2) * scale;
+      canvas.height = (qr.size + quiet * 2) * scale;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#000000';
+      for (let y = 0; y < qr.size; y++) {
+        for (let x = 0; x < qr.size; x++) {
+          if (qr.modules[y][x]) ctx.fillRect((x + quiet) * scale, (y + quiet) * scale, scale, scale);
+        }
+      }
+    }
+
+    async function startTotpSetup() {
+      if (!isAdminLoggedIn || !customerUser?.token) return;
+      const btn = document.getElementById('totp-setup-btn');
+      btn.disabled = true;
+      try {
+        if (totpEnrolled === null) await refreshTotpStatus();
+        if (totpEnrolled === null) return; // status error already shown above
+        const bytes = new Uint8Array(20);
+        crypto.getRandomValues(bytes);
+        const secret = base32Encode(bytes);
+        totpPendingSecret = secret;
+        const uri = `otpauth://totp/Manurr%20Admin?secret=${secret}&issuer=Manurr%20Admin&digits=6&period=30`;
+        drawTotpQr(uri);
+        document.getElementById('totp-manual-key').textContent =
+          secret.replace(/(.{4})/g, '$1 ').trim();
+        document.getElementById('totp-current-code-wrap')
+          .classList.toggle('hidden', totpEnrolled !== true);
+        document.getElementById('totp-current-code').value = '';
+        document.getElementById('totp-setup-code').value = '';
+        const copyStatus = document.getElementById('totp-copy-status');
+        copyStatus.classList.add('hidden');
+        copyStatus.textContent = '';
+        setTotpSetupStatus('');
+        btn.classList.add('hidden');
+        const panel = document.getElementById('totp-setup-panel');
+        panel.classList.remove('hidden');
+        panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } catch (err) {
+        clearTotpSetup();
+        const text = document.getElementById('totp-status-text');
+        if (text) text.textContent = `Could not start Authenticator setup: ${err.message}`;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function clearTotpSetup() {
+      totpPendingSecret = null;
+      const panel = document.getElementById('totp-setup-panel');
+      if (panel) panel.classList.add('hidden');
+      const btn = document.getElementById('totp-setup-btn');
+      if (btn) btn.classList.remove('hidden');
+      const key = document.getElementById('totp-manual-key');
+      if (key) key.textContent = '';
+      const canvas = document.getElementById('totp-qr-canvas');
+      if (canvas) {
+        const ctx = canvas.getContext('2d');
+        if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+        canvas.width = canvas.width; // reset bitmap so no QR remains
+      }
+      const current = document.getElementById('totp-current-code');
+      if (current) current.value = '';
+      const setup = document.getElementById('totp-setup-code');
+      if (setup) setup.value = '';
+      const copyStatus = document.getElementById('totp-copy-status');
+      if (copyStatus) { copyStatus.classList.add('hidden'); copyStatus.textContent = ''; }
+      setTotpSetupStatus('');
+    }
+
+    function cancelTotpSetup() {
+      clearTotpSetup();
+      renderTotpStatus();
+    }
+
+    async function copyTotpSecret() {
+      if (!totpPendingSecret) return;
+      const el = document.getElementById('totp-copy-status');
+      try {
+        await navigator.clipboard.writeText(totpPendingSecret);
+        el.textContent = 'Setup key copied. Paste it only into your Authenticator app or an offline safe place, then clear your clipboard.';
+        el.className = 'mt-1 text-[11px] font-medium text-emerald-600';
+      } catch (err) {
+        el.textContent = 'Copy failed — select the key above and copy it manually.';
+        el.className = 'mt-1 text-[11px] font-medium text-red-600';
+      }
+    }
+
+    async function confirmTotpSetup() {
+      if (!totpPendingSecret) {
+        setTotpSetupStatus('Setup expired. Tap Cancel, then start setup again.', true);
+        return;
+      }
+      const code = document.getElementById('totp-setup-code').value.trim();
+      const currentCode = document.getElementById('totp-current-code').value.trim();
+      if (!/^[0-9]{6}$/.test(code)) {
+        setTotpSetupStatus('Enter the 6-digit code from the new Authenticator entry.', true);
+        return;
+      }
+      if (totpEnrolled === true && !/^[0-9]{6}$/.test(currentCode)) {
+        setTotpSetupStatus('Enter a 6-digit code from your current Authenticator entry to reset it.', true);
+        return;
+      }
+      const btn = document.getElementById('totp-confirm-btn');
+      btn.disabled = true;
+      setTotpSetupStatus('Confirming setup…');
+      try {
+        const body = { secret: totpPendingSecret, code };
+        if (totpEnrolled === true) body.current_code = currentCode;
+        await authRequest('/auth/totp-setup', {
+          method: 'POST',
+          headers: authHeaders(),
+          body: JSON.stringify(body)
+        });
+        clearTotpSetup();
+        totpEnrolled = true;
+        renderTotpStatus();
+        showToast('Authenticator set up. You can now log in as Admin with its 6-digit code.');
+      } catch (err) {
+        // Keep the panel open so a mistyped code can be retried.
+        setTotpSetupStatus(err.message, true);
+      } finally {
+        btn.disabled = false;
+      }
     }
 
     async function handleCustomerRequestCode(e) {
@@ -1932,6 +2522,8 @@
     }
 
     async function handleCustomerLogout() {
+      clearTotpSetup();
+      totpEnrolled = null;
       const token = customerUser?.token;
       customerUser = null;
       isAdminLoggedIn = false;
@@ -1957,6 +2549,7 @@
       updateAdminView();
     }
     function closeAdminModal() {
+      clearTotpSetup();
       document.getElementById('admin-modal').classList.add('hidden');
     }
 
@@ -2008,6 +2601,7 @@
           btn.className = 'px-4 py-2.5 text-xs font-medium rounded-t-xl text-brand-slate hover:text-brand-black whitespace-nowrap';
         }
       });
+      if (tabName !== 'security') clearTotpSetup();
       if (tabName === 'orders') renderOrdersList();
       if (tabName === 'pg') renderPgSettingsForm();
       if (tabName === 'security') renderSecurityForm();
@@ -2238,6 +2832,8 @@
     function renderSecurityForm() {
       const el = document.getElementById('sec-admin-email');
       if (el) el.textContent = customerUser?.email || '—';
+      renderTotpStatus();
+      refreshTotpStatus();
     }
 
     window.addEventListener('DOMContentLoaded', () => {

@@ -2782,10 +2782,11 @@
       container.innerHTML = `<p class="text-xs text-brand-slate">Loading orders…</p>`;
       let serverOrders = null;
       try {
-        const data = await adminApi('/admin/orders');
+        const data = await adminApi('/admin/orders?source=main');
         serverOrders = data.orders || [];
       } catch (err) { serverOrders = null; }
-      const list = serverOrders !== null ? serverOrders : orders;
+      const list = (serverOrders !== null ? serverOrders : orders)
+        .filter(o => !String(o.method || '').includes('(Expert)'));
       if (!list.length) {
         container.innerHTML = `<p class="text-xs text-brand-slate">No orders received yet.</p>`;
         return;

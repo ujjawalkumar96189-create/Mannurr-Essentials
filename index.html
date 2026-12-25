@@ -2797,9 +2797,9 @@
             <span>₹${Number(o.total).toLocaleString('en-IN')}</span>
           </div>
           <div class="text-brand-slate">${escapeHtml(o.customer.phone)} • ${escapeHtml(o.customer.email)}</div>
-          <div class="text-brand-slate">${escapeHtml(o.customer.address)}${o.customer.city ? ', ' + escapeHtml(o.customer.city) : ''}, ${escapeHtml(o.customer.state)} - ${escapeHtml(o.customer.pincode)}</div>
+          <div class="text-brand-slate">${escapeHtml([o.customer.address, o.customer.city, o.customer.state, o.customer.pincode].filter(Boolean).join(', '))}</div>
           <div class="text-brand-slate">${(o.items || []).map(i => escapeHtml(i.name) + ' × ' + Number(i.qty)).join(', ')}</div>
-          <div class="text-emerald-700 font-medium">${escapeHtml(o.status)} • ${escapeHtml(o.created_at ? new Date(o.created_at).toLocaleString('en-IN') : (o.date || ''))}</div>
+          <div class="text-emerald-700 font-medium">${escapeHtml(o.method || '')}${o.method ? ' • ' : ''}${escapeHtml(o.status)} • ${escapeHtml(o.created_at ? new Date(o.created_at).toLocaleString('en-IN') : (o.date || ''))}</div>
         </div>
       `).join('');
     }

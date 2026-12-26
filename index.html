@@ -2789,15 +2789,17 @@
     window.formatOrderNo = function(o){
       if(!o) return '';
       const id = String(o.id || o);
-      if(/^MANURR-\d{2}\/\d{2}\/\d{4}-\d+$/.test(id)) return id;
+      if(/^MANURR-\d{8}-\d+$/.test(id)) return id;
+      let m0 = id.match(/^MANURR-(\d{2})\/(\d{2})\/(\d{4})-(\d+)$/);
+      if(m0) return 'MANURR-'+m0[1]+m0[2]+m0[3]+'-'+m0[4];
       let m = id.match(/^MANURR(\d{2})(\d{2})(\d{4})(\d+)$/);
-      if(m) return 'MANURR-'+m[1]+'/'+m[2]+'/'+m[3]+'-'+m[4];
+      if(m) return 'MANURR-'+m[1]+m[2]+m[3]+'-'+m[4];
       m = id.match(/^(\d{2})\/(\d{2})\/(\d{4})-(.+)$/);
-      if(m) return 'MANURR-'+m[1]+'/'+m[2]+'/'+m[3]+'-'+m[4];
+      if(m) return 'MANURR-'+m[1]+m[2]+m[3]+'-'+m[4];
       const d = o.created_at ? new Date(o.created_at) : new Date();
       const parts = new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',day:'2-digit',month:'2-digit',year:'numeric'}).formatToParts(d);
       const g=t=>parts.find(p=>p.type===t).value;
-      return 'MANURR-'+g('day')+'/'+g('month')+'/'+g('year')+'-'+id.replace(/^MNR-?/,'');
+      return 'MANURR-'+g('day')+g('month')+g('year')+'-'+id.replace(/^MNR-?/,'');
     };
     window._invoiceOrders = {};
     function invoiceEsc(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -2838,7 +2840,7 @@
           '<div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0;font-size:18px">Track Your Order</h3>' +
           '<button type="button" id="track-close" style="border:0;background:none;font-size:24px;cursor:pointer">&times;</button></div>' +
           '<label style="display:block;font-size:12px;font-weight:600;margin:16px 0 4px">Order ID</label>' +
-          '<input id="track-order-id" type="text" placeholder="MANURR-26/12/2026-00001" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid #ccc;border-radius:10px">' +
+          '<input id="track-order-id" type="text" placeholder="MANURR-26122026-00001" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid #ccc;border-radius:10px">' +
           '<label style="display:block;font-size:12px;font-weight:600;margin:12px 0 4px">Phone Number</label>' +
           '<input id="track-phone" type="tel" inputmode="numeric" maxlength="10" placeholder="10-digit mobile number" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid #ccc;border-radius:10px">' +
           '<button type="button" id="track-submit" style="width:100%;margin-top:16px;padding:12px;border:0;border-radius:12px;background:#059669;color:#fff;font-weight:700;cursor:pointer">Track Order</button>' +

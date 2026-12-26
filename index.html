@@ -251,6 +251,7 @@
         <button type="button" class="side-menu-item" onclick="closeSideMenu();openPolicyPopup('privacy-policy')"><span>Privacy Policy</span><span class="chev">&#8250;</span></button>
         <button type="button" class="side-menu-item" onclick="closeSideMenu();openPolicyPopup('shipping-and-delivery')"><span>Shipping and Delivery</span><span class="chev">&#8250;</span></button>
         <button type="button" class="side-menu-item" onclick="closeSideMenu();openContactPopup()"><span>Contact Us</span><span class="chev">&#8250;</span></button>
+        <button type="button" class="side-menu-item" onclick="closeSideMenu();openTrackOrder(STORE_WORKER_URL)"><span>Track Your Order</span><span class="chev">&#8250;</span></button>
         <button type="button" class="side-menu-item" onclick="closeSideMenu();openAdminModal()"><span>Admin Portal</span><span class="chev">&#8250;</span></button>
       </div>
     </div>
@@ -2814,7 +2815,7 @@
       '<style>body{font-family:Arial,sans-serif;color:#111;margin:40px}h1{margin:0;font-size:26px;letter-spacing:1px}.sub{color:#555;font-size:13px}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border:1px solid #ccc;padding:9px;font-size:14px;text-align:left}th{background:#111;color:#fff}.total{text-align:right;font-size:18px;font-weight:bold;margin-top:16px}.box{margin-top:22px;font-size:14px;line-height:1.6}.foot{margin-top:36px;color:#666;font-size:12px}@media print{button{display:none}}</style></head><body>'+
       (/EXPERT/.test(brand) ? '<div style="display:flex;align-items:center;gap:14px"><img src="https://mannurr-store.manurressentials.workers.dev/assets/manur-essentials-logo-v2.webp" alt="MANURR EXPERT" style="height:48px"><h1 style="margin:0">MANURR EXPERT</h1></div>' : '<img src="https://mannurr-store.manurressentials.workers.dev/assets/manur-essentials-logo-v2.webp" alt="MANURR ESSENTIALS" style="height:64px">')+'<div class="sub">Manurr India Private Limited<br>Shop No. 113A, Radhika Residential, Tetuliya, Ankduara, Baliapur, Dhanbad, Jharkhand 828201<br>GSTIN: '+invoiceEsc(localStorage.getItem('mannurr_gstin')||'—')+'<br>Email: help@manurrindia.com • Phone: +91 8051575103</div>'+
       '<h2 style="margin-top:28px">'+(isRepair?'Repair Estimate / Invoice':'Tax Invoice')+'</h2>'+
-      '<div class="box"><b>Order ID:</b> '+invoiceEsc(window.formatOrderNo(o))+'<br><b>Date:</b> '+invoiceEsc(date)+'<br><b>Payment:</b> '+invoiceEsc(o.method||'')+' • '+invoiceEsc(o.status||'')+'<br><b>Transaction Ref:</b> '+invoiceEsc(o.txn_ref || (/payu/i.test(o.method||'') ? o.id : 'COD'))+'<br><b>Tracking ID:</b> '+invoiceEsc(o.tracking_id || '—')+'</div>'+
+      '<div class="box"><b>Order ID:</b> '+invoiceEsc(window.formatOrderNo(o))+'<br><b>Date:</b> '+invoiceEsc(date)+'<br><b>Payment:</b> '+invoiceEsc(o.method||'')+' • '+invoiceEsc(o.status||'')+'<br><b>Transaction Ref:</b> '+invoiceEsc(o.txn_ref || (/payu/i.test(o.method||'') ? o.id : 'COD'))+'<br><b>Logistics:</b> '+invoiceEsc(o.logistics || '—')+'<br><b>Tracking ID:</b> '+invoiceEsc(o.tracking_id || '—')+'</div>'+
       '<div class="box"><b>Billed To:</b><br>'+invoiceEsc(c.name)+'<br>'+invoiceEsc([c.address,c.city,c.state,c.pincode].filter(Boolean).join(', '))+'<br>'+invoiceEsc(c.phone||'')+(c.email?' • '+invoiceEsc(c.email):'')+'</div>'+
       '<table><tr><th>#</th><th>Item</th><th>Qty</th><th style="text-align:right">Price</th><th style="text-align:right">Amount</th></tr>'+rows+'</table>'+
       (Number(o.total)>0 ? (function(){var t=Number(o.total),taxable=t/1.18,gst=t-taxable,inter=!/jharkhand/i.test((o.customer||{}).state||'Jharkhand');var lines='<div style="text-align:right;font-size:14px;margin-top:14px;line-height:1.7">Taxable Amount: ₹'+taxable.toFixed(2)+'<br>'+(inter?'IGST (18%): ₹'+gst.toFixed(2):'CGST (9%): ₹'+(gst/2).toFixed(2)+'<br>SGST (9%): ₹'+(gst-gst/2).toFixed(2))+'</div>';return lines+'<div class="total">Total: ₹'+t.toLocaleString('en-IN')+'</div>';})() : '')+
@@ -2826,12 +2827,50 @@
       w.document.write(html); w.document.close();
     };
 
+
+    window.openTrackOrder = function(apiBase){
+      let box = document.getElementById('track-order-modal');
+      if(!box){
+        box = document.createElement('div');
+        box.id = 'track-order-modal';
+        box.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px';
+        box.innerHTML = '<div style="background:#fff;color:#111;border-radius:18px;padding:22px;width:100%;max-width:380px;font-family:inherit">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0;font-size:18px">Track Your Order</h3>' +
+          '<button type="button" id="track-close" style="border:0;background:none;font-size:24px;cursor:pointer">&times;</button></div>' +
+          '<label style="display:block;font-size:12px;font-weight:600;margin:16px 0 4px">Order ID</label>' +
+          '<input id="track-order-id" type="text" placeholder="MANURR-26/12/2026-00001" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid #ccc;border-radius:10px">' +
+          '<label style="display:block;font-size:12px;font-weight:600;margin:12px 0 4px">Phone Number</label>' +
+          '<input id="track-phone" type="tel" inputmode="numeric" maxlength="10" placeholder="10-digit mobile number" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid #ccc;border-radius:10px">' +
+          '<button type="button" id="track-submit" style="width:100%;margin-top:16px;padding:12px;border:0;border-radius:12px;background:#059669;color:#fff;font-weight:700;cursor:pointer">Track Order</button>' +
+          '<div id="track-result" style="margin-top:14px;font-size:14px;line-height:1.7"></div></div>';
+        document.body.appendChild(box);
+        box.addEventListener('click', function(e){ if(e.target === box) box.style.display = 'none'; });
+        box.querySelector('#track-close').onclick = function(){ box.style.display = 'none'; };
+        box.querySelector('#track-submit').onclick = async function(){
+          const out = box.querySelector('#track-result');
+          const order_id = box.querySelector('#track-order-id').value.trim();
+          const phone = box.querySelector('#track-phone').value.trim();
+          if(!order_id || phone.length !== 10){ out.textContent = 'Enter Order ID and 10-digit phone number.'; return; }
+          out.textContent = 'Checking…';
+          try {
+            const res = await fetch(apiBase + '/track', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ order_id, phone }) });
+            const data = await res.json().catch(() => ({}));
+            if(!res.ok || !data.order) throw new Error(data.error || 'Order not found.');
+            const o = data.order;
+            out.innerHTML = '<b>Status:</b> ' + o.status + '<br><b>Logistics:</b> ' + (o.logistics || 'Not assigned yet') +
+              '<br><b>Tracking ID:</b> ' + (o.tracking_id || 'Not assigned yet');
+          } catch(err){ out.textContent = err.message || 'Could not track order.'; }
+        };
+      }
+      box.style.display = 'flex';
+    };
     window.saveTrackingId = async function(orderId){
       const el = document.getElementById('tracking-' + orderId);
       const tracking_id = el ? el.value.trim() : '';
+      const logistics = (document.getElementById('logistics-' + orderId) || {}).value || '';
       try {
-        await adminApi('/admin/orders/' + encodeURIComponent(orderId) + '/tracking', { method: 'POST', body: JSON.stringify({ tracking_id }) });
-        if (window._invoiceOrders[orderId]) window._invoiceOrders[orderId].tracking_id = tracking_id;
+        await adminApi('/admin/orders/' + encodeURIComponent(orderId) + '/tracking', { method: 'POST', body: JSON.stringify({ tracking_id, logistics }) });
+        if (window._invoiceOrders[orderId]) { window._invoiceOrders[orderId].tracking_id = tracking_id; window._invoiceOrders[orderId].logistics = logistics; }
         showToast('Tracking ID saved');
       } catch (err) { showToast(err.message || 'Could not save tracking ID'); }
     };
@@ -2861,6 +2900,7 @@
           <div class="text-brand-slate">${(o.items || []).map(i => escapeHtml(i.name) + ' × ' + Number(i.qty)).join(', ')}</div>
           <div class="text-emerald-700 font-medium">${escapeHtml(o.method || '')}${o.method ? ' • ' : ''}${escapeHtml(o.status)} • ${escapeHtml(o.created_at ? new Date(o.created_at).toLocaleString('en-IN') : (o.date || ''))}</div>
           <div class="flex gap-2 mt-1">
+            <select id="logistics-${escapeHtml(o.id)}" class="admin-logistics px-2 py-1.5 rounded-lg border border-brand-border text-xs"><option value="">Select Logistics</option><option value="Delhivery" ${o.logistics==='Delhivery' ? 'selected' : ''}>Delhivery</option><option value="Blue Dart" ${o.logistics==='Blue Dart' ? 'selected' : ''}>Blue Dart</option><option value="DTDC" ${o.logistics==='DTDC' ? 'selected' : ''}>DTDC</option><option value="Ekart" ${o.logistics==='Ekart' ? 'selected' : ''}>Ekart</option><option value="Xpressbees" ${o.logistics==='Xpressbees' ? 'selected' : ''}>Xpressbees</option><option value="Shadowfax" ${o.logistics==='Shadowfax' ? 'selected' : ''}>Shadowfax</option><option value="India Post" ${o.logistics==='India Post' ? 'selected' : ''}>India Post</option><option value="Other" ${o.logistics==='Other' ? 'selected' : ''}>Other</option></select>
             <input id="tracking-${escapeHtml(o.id)}" type="text" value="${escapeHtml(o.tracking_id || '')}" placeholder="Tracking ID" class="flex-1 px-2 py-1.5 rounded-lg border border-brand-border text-xs" />
             <button type="button" onclick="saveTrackingId('${escapeHtml(o.id)}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold">Save Tracking</button>
           </div>

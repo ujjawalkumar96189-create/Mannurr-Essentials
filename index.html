@@ -2789,10 +2789,13 @@
     window.formatOrderNo = function(o){
       if(!o) return '';
       const id = String(o.id || o);
+      if(/^MANURR-(ESS|EXP)-\d{8}-\d+$/.test(id)) return id;
       if(/^MANURR-\d{8}-\d+$/.test(id)) return id;
       let m0 = id.match(/^MANURR-(\d{2})\/(\d{2})\/(\d{4})-(\d+)$/);
       if(m0) return 'MANURR-'+m0[1]+m0[2]+m0[3]+'-'+m0[4];
-      let m = id.match(/^MANURR(\d{2})(\d{2})(\d{4})(\d+)$/);
+      let m = id.match(/^MANURR(ESS|EXP)(\d{2})(\d{2})(\d{4})(\d+)$/);
+      if(m) return 'MANURR-'+m[1]+'-'+m[2]+m[3]+m[4]+'-'+m[5];
+      m = id.match(/^MANURR(\d{2})(\d{2})(\d{4})(\d+)$/);
       if(m) return 'MANURR-'+m[1]+m[2]+m[3]+'-'+m[4];
       m = id.match(/^(\d{2})\/(\d{2})\/(\d{4})-(.+)$/);
       if(m) return 'MANURR-'+m[1]+m[2]+m[3]+'-'+m[4];

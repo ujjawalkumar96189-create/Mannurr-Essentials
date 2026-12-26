@@ -722,6 +722,11 @@
         <!-- TAB 2: ORDERS -->
         <div id="admin-tab-orders" class="hidden p-6 sm:p-8 max-h-[68vh] overflow-y-auto">
           <h4 class="text-base font-semibold text-brand-black mb-4">Customer Orders</h4>
+          <div class="flex gap-2 mb-4">
+            <input id="admin-gstin" type="text" maxlength="15" placeholder="GSTIN for invoice" class="flex-1 px-3 py-2 rounded-lg border border-brand-border text-sm uppercase" />
+            <button type="button" onclick="localStorage.setItem('mannurr_gstin',document.getElementById('admin-gstin').value.trim().toUpperCase());showToast('GSTIN saved for invoice')" class="px-3 py-2 rounded-lg bg-black text-white text-xs font-semibold">Save GSTIN</button>
+          </div>
+          <script>document.addEventListener('DOMContentLoaded',function(){var el=document.getElementById('admin-gstin');if(el)el.value=localStorage.getItem('mannurr_gstin')||'';});</script>
           <div id="admin-orders-list" class="space-y-3">
             <!-- Populated by JS -->
           </div>
@@ -1525,7 +1530,7 @@
         body.innerHTML = `
           <div class="space-y-4">
             <div class="p-4 rounded-2xl bg-brand-mist border border-brand-border text-sm">
-              <div class="flex justify-between"><span>Order ID</span><span class="font-semibold">${order.id}</span></div>
+              <div class="flex justify-between"><span>Order No</span><span class="font-semibold">${window.formatOrderNo(order)}</span></div>
               <div class="flex justify-between mt-1"><span>Amount</span><span class="font-bold">₹${order.total.toLocaleString('en-IN')}</span></div>
             </div>
             <p id="cf-status-msg" class="text-xs text-brand-slate text-center">Click below to redirect to Cashfree Secure Checkout.</p>
@@ -1538,7 +1543,7 @@
         body.innerHTML = `
           <div class="space-y-4">
             <div class="p-4 rounded-2xl bg-brand-mist border border-brand-border text-sm">
-              <div class="flex justify-between"><span>Order ID</span><span class="font-semibold">${order.id}</span></div>
+              <div class="flex justify-between"><span>Order No</span><span class="font-semibold">${window.formatOrderNo(order)}</span></div>
               <div class="flex justify-between mt-1"><span>Amount</span><span class="font-bold">₹${order.total.toLocaleString('en-IN')}</span></div>
             </div>
             <p id="payu-status-msg" class="text-xs text-brand-slate text-center">Click below to redirect to PayU Secure Checkout.</p>
@@ -1551,7 +1556,7 @@
         body.innerHTML = `
           <div class="space-y-4">
             <div class="p-4 rounded-2xl bg-brand-mist border border-brand-border text-sm">
-              <div class="flex justify-between"><span>Order ID</span><span class="font-semibold">${order.id}</span></div>
+              <div class="flex justify-between"><span>Order No</span><span class="font-semibold">${window.formatOrderNo(order)}</span></div>
               <div class="flex justify-between mt-1"><span>Amount</span><span class="font-bold">₹${order.total.toLocaleString('en-IN')}</span></div>
             </div>
             <p class="text-xs text-brand-slate text-center">Simulate a ${pgSettings.provider} payment.</p>
@@ -1633,7 +1638,7 @@
           <div class="w-14 h-14 mx-auto rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-2xl font-bold">✓</div>
           <h4 class="font-serif text-2xl font-semibold text-brand-black">Thank you!</h4>
           <p class="text-xs text-brand-slate leading-relaxed">
-            Order <strong>${completed.id}</strong> for <strong>₹${Number(completed.total).toLocaleString('en-IN')}</strong> is confirmed (${statusText}).
+            Order <strong>${window.formatOrderNo(completed)}</strong> for <strong>₹${Number(completed.total).toLocaleString('en-IN')}</strong> is confirmed (${statusText}).
           </p>
           <button onclick="closePgModal()" class="w-full py-3 rounded-xl bg-brand-black text-white text-sm font-semibold hover:bg-neutral-800">
             Done
@@ -2779,6 +2784,20 @@
 
 
     // ---------- Invoice generation ----------
+
+    window.formatOrderNo = function(o){
+      if(!o) return '';
+      const id = String(o.id || o);
+      if(/^MANURR-\d{2}\/\d{2}\/\d{4}-\d+$/.test(id)) return id;
+      let m = id.match(/^MANURR(\d{2})(\d{2})(\d{4})(\d+)$/);
+      if(m) return 'MANURR-'+m[1]+'/'+m[2]+'/'+m[3]+'-'+m[4];
+      m = id.match(/^(\d{2})\/(\d{2})\/(\d{4})-(.+)$/);
+      if(m) return 'MANURR-'+m[1]+'/'+m[2]+'/'+m[3]+'-'+m[4];
+      const d = o.created_at ? new Date(o.created_at) : new Date();
+      const parts = new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',day:'2-digit',month:'2-digit',year:'numeric'}).formatToParts(d);
+      const g=t=>parts.find(p=>p.type===t).value;
+      return 'MANURR-'+g('day')+'/'+g('month')+'/'+g('year')+'-'+id.replace(/^MNR-?/,'');
+    };
     window._invoiceOrders = {};
     function invoiceEsc(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
     window.generateInvoice = function(orderId, brand){
@@ -2793,13 +2812,13 @@
       const date = o.created_at ? new Date(o.created_at).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}) : '';
       const html = '<!doctype html><html><head><meta charset="utf-8"><title>Invoice '+invoiceEsc(o.id)+'</title>'+
       '<style>body{font-family:Arial,sans-serif;color:#111;margin:40px}h1{margin:0;font-size:26px;letter-spacing:1px}.sub{color:#555;font-size:13px}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border:1px solid #ccc;padding:9px;font-size:14px;text-align:left}th{background:#111;color:#fff}.total{text-align:right;font-size:18px;font-weight:bold;margin-top:16px}.box{margin-top:22px;font-size:14px;line-height:1.6}.foot{margin-top:36px;color:#666;font-size:12px}@media print{button{display:none}}</style></head><body>'+
-      '<h1>'+invoiceEsc(brand)+'</h1><div class="sub">Manurr India Private Limited<br>Shop No. 113A, Radhika Residential, Tetuliya, Ankduara, Baliapur, Dhanbad, Jharkhand 828201<br>Email: help@manurrindia.com • Phone: +91 8051575103</div>'+
+      (/EXPERT/.test(brand) ? '<div style="display:flex;align-items:center;gap:14px"><img src="https://mannurr-store.manurressentials.workers.dev/assets/manur-essentials-logo-v2.webp" alt="MANURR EXPERT" style="height:48px"><h1 style="margin:0">MANURR EXPERT</h1></div>' : '<img src="https://mannurr-store.manurressentials.workers.dev/assets/manur-essentials-logo-v2.webp" alt="MANURR ESSENTIALS" style="height:64px">')+'<div class="sub">Manurr India Private Limited<br>Shop No. 113A, Radhika Residential, Tetuliya, Ankduara, Baliapur, Dhanbad, Jharkhand 828201<br>GSTIN: '+invoiceEsc(localStorage.getItem('mannurr_gstin')||'—')+'<br>Email: help@manurrindia.com • Phone: +91 8051575103</div>'+
       '<h2 style="margin-top:28px">'+(isRepair?'Repair Estimate / Invoice':'Tax Invoice')+'</h2>'+
-      '<div class="box"><b>Invoice No:</b> '+invoiceEsc(o.id)+'<br><b>Date:</b> '+invoiceEsc(date)+'<br><b>Payment:</b> '+invoiceEsc(o.method||'')+' • '+invoiceEsc(o.status||'')+'</div>'+
+      '<div class="box"><b>Order ID:</b> '+invoiceEsc(window.formatOrderNo(o))+'<br><b>Date:</b> '+invoiceEsc(date)+'<br><b>Payment:</b> '+invoiceEsc(o.method||'')+' • '+invoiceEsc(o.status||'')+'<br><b>Transaction Ref:</b> '+invoiceEsc(o.txn_ref || (/payu/i.test(o.method||'') ? o.id : 'COD'))+'</div>'+
       '<div class="box"><b>Billed To:</b><br>'+invoiceEsc(c.name)+'<br>'+invoiceEsc([c.address,c.city,c.state,c.pincode].filter(Boolean).join(', '))+'<br>'+invoiceEsc(c.phone||'')+(c.email?' • '+invoiceEsc(c.email):'')+'</div>'+
       '<table><tr><th>#</th><th>Item</th><th>Qty</th><th style="text-align:right">Price</th><th style="text-align:right">Amount</th></tr>'+rows+'</table>'+
-      (Number(o.total)>0 ? '<div class="total">Total: ₹'+Number(o.total).toLocaleString('en-IN')+'</div>' : '')+
-      '<div class="foot">This is a computer-generated invoice and does not require a signature. For support: help@manurrindia.com • +91 8051575103</div>'+
+      (Number(o.total)>0 ? (function(){var t=Number(o.total),taxable=t/1.18,gst=t-taxable,inter=!/jharkhand/i.test((o.customer||{}).state||'Jharkhand');var lines='<div style="text-align:right;font-size:14px;margin-top:14px;line-height:1.7">Taxable Amount: ₹'+taxable.toFixed(2)+'<br>'+(inter?'IGST (18%): ₹'+gst.toFixed(2):'CGST (9%): ₹'+(gst/2).toFixed(2)+'<br>SGST (9%): ₹'+(gst-gst/2).toFixed(2))+'</div>';return lines+'<div class="total">Total: ₹'+t.toLocaleString('en-IN')+'</div>';})() : '')+
+      '<div class="foot">Prices are inclusive of GST. This is a computer-generated invoice and does not require a signature. For support: help@manurrindia.com • +91 8051575103</div>'+
       '<p><button onclick="window.print()" style="padding:10px 22px;font-size:15px;cursor:pointer">Print / Save PDF</button></p>'+
       '<script>window.onload=function(){setTimeout(function(){window.print()},400)}<\/script></body></html>';
       const w = window.open('', '_blank');
@@ -2825,14 +2844,14 @@
       container.innerHTML = list.map(o => `
         <div class="p-4 rounded-2xl border border-brand-border bg-brand-mist space-y-1.5 text-xs">
           <div class="flex justify-between font-semibold text-brand-black">
-            <span>${escapeHtml(o.id)} — ${escapeHtml(o.customer.name)}</span>
+            <span>${escapeHtml(window.formatOrderNo(o))} — ${escapeHtml(o.customer.name)}</span>
             <span>₹${Number(o.total).toLocaleString('en-IN')}</span>
           </div>
           <div class="text-brand-slate">${escapeHtml(o.customer.phone)} • ${escapeHtml(o.customer.email)}</div>
           <div class="text-brand-slate">${escapeHtml([o.customer.address, o.customer.city, o.customer.state, o.customer.pincode].filter(Boolean).join(', '))}</div>
           <div class="text-brand-slate">${(o.items || []).map(i => escapeHtml(i.name) + ' × ' + Number(i.qty)).join(', ')}</div>
           <div class="text-emerald-700 font-medium">${escapeHtml(o.method || '')}${o.method ? ' • ' : ''}${escapeHtml(o.status)} • ${escapeHtml(o.created_at ? new Date(o.created_at).toLocaleString('en-IN') : (o.date || ''))}</div>
-          <button type="button" onclick="generateInvoice('${escapeHtml(o.id)}', 'MANUR ESSENTIAL\'S')" class="mt-1 px-3 py-1.5 rounded-lg bg-black text-white text-xs font-semibold">🧾 Generate Invoice</button>
+          <button type="button" onclick="generateInvoice('${escapeHtml(o.id)}', 'MANURR ESSENTIAL\'S')" class="mt-1 px-3 py-1.5 rounded-lg bg-black text-white text-xs font-semibold">🧾 Generate Invoice</button>
         </div>
       `).join('');
     }

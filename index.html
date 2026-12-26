@@ -252,7 +252,6 @@
         <button type="button" class="side-menu-item" onclick="closeSideMenu();openPolicyPopup('shipping-and-delivery')"><span>Shipping and Delivery</span><span class="chev">&#8250;</span></button>
         <button type="button" class="side-menu-item" onclick="closeSideMenu();openContactPopup()"><span>Contact Us</span><span class="chev">&#8250;</span></button>
         <button type="button" class="side-menu-item" onclick="closeSideMenu();openTrackOrder(STORE_WORKER_URL)"><span>Track Your Order</span><span class="chev">&#8250;</span></button>
-        <button type="button" class="side-menu-item" onclick="closeSideMenu();openAdminModal()"><span>Admin Portal</span><span class="chev">&#8250;</span></button>
       </div>
     </div>
   </aside>
@@ -1740,6 +1739,7 @@
     }
 
     function openCustomerModal() {
+      if (isAdminLoggedIn) { openAdminModal(); return; }
       updateCustomerView();
       document.getElementById('customer-modal').classList.remove('hidden');
       if (customerUser?.token) fetchSavedAddresses();

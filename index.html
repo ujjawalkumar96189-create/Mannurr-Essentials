@@ -2793,7 +2793,7 @@
       if(/^MANURR-\d{8}-\d+$/.test(id)) return id;
       let m0 = id.match(/^MANURR-(\d{2})\/(\d{2})\/(\d{4})-(\d+)$/);
       if(m0) return 'MANURR-'+m0[1]+m0[2]+m0[3]+'-'+m0[4];
-      let m = id.match(/^MANURR(ESS|EXP)(\d{2})(\d{2})(\d{4})(\d+)$/);
+      let m = id.match(/^MANURR(ESS|EXP)(\d{4})(\d{2})(\d{2})(\d+)$/);
       if(m) return 'MANURR-'+m[1]+'-'+m[2]+m[3]+m[4]+'-'+m[5];
       m = id.match(/^MANURR(\d{2})(\d{2})(\d{4})(\d+)$/);
       if(m) return 'MANURR-'+m[1]+m[2]+m[3]+'-'+m[4];
@@ -2843,7 +2843,7 @@
           '<div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0;font-size:18px">Track Your Order</h3>' +
           '<button type="button" id="track-close" style="border:0;background:none;font-size:24px;cursor:pointer">&times;</button></div>' +
           '<label style="display:block;font-size:12px;font-weight:600;margin:16px 0 4px">Order ID</label>' +
-          '<input id="track-order-id" type="text" placeholder="MANURR-26122026-00001" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid #ccc;border-radius:10px">' +
+          '<input id="track-order-id" type="text" placeholder="MANURR-ESS-20261227-00001" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid #ccc;border-radius:10px">' +
           '<label style="display:block;font-size:12px;font-weight:600;margin:12px 0 4px">Phone Number</label>' +
           '<input id="track-phone" type="tel" inputmode="numeric" maxlength="10" placeholder="10-digit mobile number" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid #ccc;border-radius:10px">' +
           '<button type="button" id="track-submit" style="width:100%;margin-top:16px;padding:12px;border:0;border-radius:12px;background:#059669;color:#fff;font-weight:700;cursor:pointer">Track Order</button>' +

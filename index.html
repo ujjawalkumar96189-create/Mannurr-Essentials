@@ -2777,6 +2777,36 @@
       `).join('');
     }
 
+
+    // ---------- Invoice generation ----------
+    window._invoiceOrders = {};
+    function invoiceEsc(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+    window.generateInvoice = function(orderId, brand){
+      const o = window._invoiceOrders[orderId];
+      if(!o){ alert('Order details not loaded. Refresh orders and try again.'); return; }
+      const c = o.customer || {};
+      const isRepair = /^(Repair|Quote)/.test(o.method || '');
+      const rows = (o.items || []).map((i,idx)=>{
+        const qty = Number(i.qty)||1, price = Number(i.price)||0;
+        return '<tr><td>'+(idx+1)+'</td><td>'+invoiceEsc(i.name)+'</td><td style="text-align:center">'+qty+'</td><td style="text-align:right">'+(price?'₹'+price.toLocaleString('en-IN'):'—')+'</td><td style="text-align:right">'+(price?'₹'+(price*qty).toLocaleString('en-IN'):'—')+'</td></tr>';
+      }).join('');
+      const date = o.created_at ? new Date(o.created_at).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}) : '';
+      const html = '<!doctype html><html><head><meta charset="utf-8"><title>Invoice '+invoiceEsc(o.id)+'</title>'+
+      '<style>body{font-family:Arial,sans-serif;color:#111;margin:40px}h1{margin:0;font-size:26px;letter-spacing:1px}.sub{color:#555;font-size:13px}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border:1px solid #ccc;padding:9px;font-size:14px;text-align:left}th{background:#111;color:#fff}.total{text-align:right;font-size:18px;font-weight:bold;margin-top:16px}.box{margin-top:22px;font-size:14px;line-height:1.6}.foot{margin-top:36px;color:#666;font-size:12px}@media print{button{display:none}}</style></head><body>'+
+      '<h1>'+invoiceEsc(brand)+'</h1><div class="sub">Manurr India Private Limited<br>Shop No. 113A, Radhika Residential, Tetuliya, Ankduara, Baliapur, Dhanbad, Jharkhand 828201<br>Email: help@manurrindia.com • Phone: +91 8051575103</div>'+
+      '<h2 style="margin-top:28px">'+(isRepair?'Repair Estimate / Invoice':'Tax Invoice')+'</h2>'+
+      '<div class="box"><b>Invoice No:</b> '+invoiceEsc(o.id)+'<br><b>Date:</b> '+invoiceEsc(date)+'<br><b>Payment:</b> '+invoiceEsc(o.method||'')+' • '+invoiceEsc(o.status||'')+'</div>'+
+      '<div class="box"><b>Billed To:</b><br>'+invoiceEsc(c.name)+'<br>'+invoiceEsc([c.address,c.city,c.state,c.pincode].filter(Boolean).join(', '))+'<br>'+invoiceEsc(c.phone||'')+(c.email?' • '+invoiceEsc(c.email):'')+'</div>'+
+      '<table><tr><th>#</th><th>Item</th><th>Qty</th><th style="text-align:right">Price</th><th style="text-align:right">Amount</th></tr>'+rows+'</table>'+
+      (Number(o.total)>0 ? '<div class="total">Total: ₹'+Number(o.total).toLocaleString('en-IN')+'</div>' : '')+
+      '<div class="foot">This is a computer-generated invoice and does not require a signature. For support: help@manurrindia.com • +91 8051575103</div>'+
+      '<p><button onclick="window.print()" style="padding:10px 22px;font-size:15px;cursor:pointer">Print / Save PDF</button></p>'+
+      '<script>window.onload=function(){setTimeout(function(){window.print()},400)}<\/script></body></html>';
+      const w = window.open('', '_blank');
+      if(!w){ alert('Please allow pop-ups to generate invoice.'); return; }
+      w.document.write(html); w.document.close();
+    };
+
     async function renderOrdersList() {
       const container = document.getElementById('admin-orders-list');
       container.innerHTML = `<p class="text-xs text-brand-slate">Loading orders…</p>`;
@@ -2791,6 +2821,7 @@
         container.innerHTML = `<p class="text-xs text-brand-slate">No orders received yet.</p>`;
         return;
       }
+      list.forEach(o => { window._invoiceOrders[o.id] = o; });
       container.innerHTML = list.map(o => `
         <div class="p-4 rounded-2xl border border-brand-border bg-brand-mist space-y-1.5 text-xs">
           <div class="flex justify-between font-semibold text-brand-black">
@@ -2801,6 +2832,7 @@
           <div class="text-brand-slate">${escapeHtml([o.customer.address, o.customer.city, o.customer.state, o.customer.pincode].filter(Boolean).join(', '))}</div>
           <div class="text-brand-slate">${(o.items || []).map(i => escapeHtml(i.name) + ' × ' + Number(i.qty)).join(', ')}</div>
           <div class="text-emerald-700 font-medium">${escapeHtml(o.method || '')}${o.method ? ' • ' : ''}${escapeHtml(o.status)} • ${escapeHtml(o.created_at ? new Date(o.created_at).toLocaleString('en-IN') : (o.date || ''))}</div>
+          <button type="button" onclick="generateInvoice('${escapeHtml(o.id)}', 'MANUR ESSENTIAL\'S')" class="mt-1 px-3 py-1.5 rounded-lg bg-black text-white text-xs font-semibold">🧾 Generate Invoice</button>
         </div>
       `).join('');
     }
